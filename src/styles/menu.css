@@ -107,25 +107,8 @@
   pointer-events: none;
 }
 
-.label-card__code {
-  display: grid;
-  place-items: center;
+.label-card .label-badge {
   justify-self: start;
-  min-width: 2.75rem;
-  height: 2.75rem;
-  padding: 0 var(--space-6);
-  border: var(--border-line);
-  border-radius: var(--radius-pill);
-  background: var(--page-bg);
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: var(--font-small);
-  font-weight: var(--weight-bold);
-}
-
-.label-card:has(input:checked) .label-card__code {
-  border-color: var(--accent);
-  color: var(--accent-text);
 }
 
 .label-card__body {

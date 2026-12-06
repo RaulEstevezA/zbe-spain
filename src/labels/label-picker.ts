@@ -34,9 +34,10 @@ export function createLabelPicker(container: HTMLElement, selected: LabelCode | 
     input.checked = label.code === selected
     input.addEventListener('change', () => onChange(label.code))
 
-    // The code is shown as the label itself shows it; "A" has no sticker, so it gets a dash.
+    // Badge drawn like the DGT sticker (styles/labels.css); "A" has no sticker, so it gets a dash.
     const code = document.createElement('span')
-    code.className = 'label-card__code'
+    code.className = 'label-badge'
+    code.dataset.label = label.code
     code.textContent = label.code === 'A' ? '—' : label.code
     code.setAttribute('aria-hidden', 'true')
 

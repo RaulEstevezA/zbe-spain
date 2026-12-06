@@ -6,6 +6,7 @@
  * loads the zones when it opens.
  */
 import '../styles/site.css'
+import '../styles/labels.css'
 import '../styles/menu.css'
 import type { Language } from '../i18n/language'
 import { startLanguageSwitcher } from '../i18n/language-switcher'

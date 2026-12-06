@@ -1,0 +1,59 @@
+/*
+ * DGT environmental label badges, drawn like the real stickers: a coloured circle with
+ * the code in black. Colours were sampled from the official images on dgt.es
+ * (Etiqueta-0, Etiqueta-ECO, Etiqueta-Verde and Etiqueta-Amarilla).
+ *
+ * They are the only colours outside the design tokens, allowed because the demo has
+ * creative freedom and the badge must be recognisable. The badge is decorative
+ * (aria-hidden): the label name is always shown as text next to it.
+ */
+
+:root {
+  --label-zero: #016e9a;
+  --label-eco-green: #33b82a;
+  --label-eco-blue: #0083cd;
+  --label-c: #6eb440;
+  --label-b: #fff001;
+  --label-ink: #000;
+}
+
+.label-badge {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--label-ink);
+  font-family: var(--sans);
+  font-size: var(--font-body);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+.label-badge[data-label='0'] {
+  background: var(--label-zero);
+  font-size: 1.35rem;
+}
+
+/* ECO: green on the left half and blue on the right, as on the sticker. */
+.label-badge[data-label='ECO'] {
+  background: linear-gradient(to right, var(--label-eco-green) 50%, var(--label-eco-blue) 50%);
+  font-size: var(--font-label);
+  letter-spacing: var(--tracking-uppercase);
+}
+
+.label-badge[data-label='C'] {
+  background: var(--label-c);
+  font-size: 1.35rem;
+}
+
+.label-badge[data-label='B'] {
+  background: var(--label-b);
+  font-size: 1.35rem;
+}
+
+/* No label: there is no sticker, so the badge is an empty dashed circle. */
+.label-badge[data-label='A'] {
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+}
