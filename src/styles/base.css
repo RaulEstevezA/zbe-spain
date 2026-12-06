@@ -48,6 +48,11 @@ button {
   font: inherit;
 }
 
+/* Components that set their own display (such as .button) must still hide with [hidden]. */
+[hidden] {
+  display: none !important;
+}
+
 ::selection {
   background: var(--text-selection);
   color: var(--text);
