@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Route } from '../routing/osrm-router'
 import type { RouteCheck } from '../routing/route-check'
-import { formatDistance, formatDuration, statusChip, type RouteState } from './route-summary'
+import { formatDistance, formatDuration, reviewTexts, statusChip, type RouteState } from './route-summary'
 
 describe('formatDistance', () => {
   it('writes metres below one kilometre, rounded to tens', () => {
@@ -53,7 +53,7 @@ describe('statusChip', () => {
 
   it('sums up each result', () => {
     expect(statusChip(checked({}), 'es')?.text).toBe('Sin zonas prohibidas')
-    expect(statusChip(checked({}, [{ id: 'z', name: 'Z', verdict: 'conditional' }]), 'es')?.tone).toBe('warning')
+    expect(statusChip(checked({}, [{ id: 'z', name: 'Z', verdict: 'conditional', place: 'route' }]), 'es')?.tone).toBe('warning')
     expect(statusChip(checked({ outcome: 'cut', startsInside: { zoneId: 'z', exitKm: 1 } }), 'en')?.text).toBe('Origin in a forbidden zone')
     const cut = statusChip(
       checked({ outcome: 'cut', entry: { zoneId: 'z', km: 7.03, point: [0, 0] }, stop: { km: 7, point: [0, 0] } }),
@@ -68,5 +68,36 @@ describe('statusChip', () => {
       tone: 'danger',
       leadsToResult: true,
     })
+  })
+})
+
+describe('reviewTexts', () => {
+  it('says when the origin or the destination is inside a zone to review', () => {
+    const texts = reviewTexts(
+      [
+        { id: 'c', name: 'Madrid Centro', verdict: 'conditional', place: 'origin' },
+        { id: 'u', name: 'Benidorm', verdict: 'unknown', place: 'destination' },
+      ],
+      'es',
+    )
+    expect(texts).toEqual([
+      'El origen está dentro de Madrid Centro, donde tu etiqueta solo puede circular con condiciones: revisa su ficha abajo.',
+      'El destino está dentro de Benidorm, que no publica sus reglas: revisa su ficha abajo.',
+    ])
+  })
+
+  it('groups the zones along the way in one sentence', () => {
+    const texts = reviewTexts(
+      [
+        { id: 'a', name: 'A', verdict: 'conditional', place: 'route' },
+        { id: 'b', name: 'B', verdict: 'unknown', place: 'route' },
+      ],
+      'en',
+    )
+    expect(texts).toEqual(['The route also passes through A and B, with conditions or without published rules: review them below.'])
+  })
+
+  it('says nothing when there is nothing to review', () => {
+    expect(reviewTexts([], 'es')).toEqual([])
   })
 })

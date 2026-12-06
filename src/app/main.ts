@@ -7,6 +7,7 @@
  * part lives in its own module; this file only connects them and keeps the shared state
  * (language, label, loaded zones and the current route).
  */
+import booleanPointInPolygon from '@turf/boolean-point-in-polygon'
 import 'leaflet/dist/leaflet.css'
 import '../styles/site.css'
 import '../styles/labels.css'
@@ -161,9 +162,18 @@ function refreshRouteCheck(): void {
       shapes((verdict) => verdict === 'conditional' || verdict === 'unknown'),
     ),
   )
+  const origin = route.coordinates[0] ?? [0, 0]
+  const destination = route.coordinates.at(-1) ?? origin
   const review = assessed
     .filter(({ zone }) => toReview.has(zone.id))
-    .map(({ zone, verdict }) => ({ id: zone.id, name: zone.name, verdict }))
+    .map(({ zone, verdict }): ZoneToReview => {
+      const place = booleanPointInPolygon(origin, zone.geometry)
+        ? 'origin'
+        : booleanPointInPolygon(destination, zone.geometry)
+          ? 'destination'
+          : 'route'
+      return { id: zone.id, name: zone.name, verdict, place }
+    })
   // The minute-by-minute reassessment usually changes nothing: the panel is left alone
   // then, so a focused button is not replaced under the visitor.
   const reviewKey = review.map((zone) => `${zone.id}:${zone.verdict}`).join()

@@ -23,6 +23,49 @@ export interface ZoneToReview {
   id: string
   name: string
   verdict: Verdict
+  /** Whether the zone holds the origin, the destination, or only a stretch of the route. */
+  place: 'origin' | 'destination' | 'route'
+}
+
+/**
+ * Explains the zones to review: those that hold the origin or the destination one by
+ * one, and the rest of the route together.
+ *
+ * @param review The zones to review.
+ * @param language The page language.
+ * @returns One paragraph per point inside a zone, and one for the zones along the way.
+ */
+export function reviewTexts(review: readonly ZoneToReview[], language: Language): string[] {
+  const en = language === 'en'
+  const why = (zone: ZoneToReview): string =>
+    zone.verdict === 'unknown'
+      ? en
+        ? 'which publishes no rules'
+        : 'que no publica sus reglas'
+      : en
+        ? 'where your label may only drive under conditions'
+        : 'donde tu etiqueta solo puede circular con condiciones'
+  const texts = review
+    .filter((zone) => zone.place !== 'route')
+    .map((zone) =>
+      zone.place === 'origin'
+        ? en
+          ? `The origin is inside ${zone.name}, ${why(zone)}: review its details below.`
+          : `El origen está dentro de ${zone.name}, ${why(zone)}: revisa su ficha abajo.`
+        : en
+          ? `The destination is inside ${zone.name}, ${why(zone)}: review its details below.`
+          : `El destino está dentro de ${zone.name}, ${why(zone)}: revisa su ficha abajo.`,
+    )
+  const along = review.filter((zone) => zone.place === 'route').map((zone) => zone.name)
+  if (along.length > 0) {
+    const list = new Intl.ListFormat(LOCALES[language], { type: 'conjunction' }).format(along)
+    texts.push(
+      en
+        ? `The route also passes through ${list}, with conditions or without published rules: review ${along.length === 1 ? 'it' : 'them'} below.`
+        : `La ruta también pasa por ${list}, con condiciones o sin reglas publicadas: ${along.length === 1 ? 'revísala' : 'revísalas'} abajo.`,
+    )
+  }
+  return texts
 }
 
 /** The car park search for the stop point. */
@@ -209,13 +252,7 @@ function corridorText(check: RouteCheck, zoneName: (id: string) => string, langu
     : `${distance} de la ruta van por vías excluidas de ${list}, como autovías: atraviesan la zona, pero se puede circular por ellas. Se muestran en verde con una línea clara.`
 }
 
-function checkedTexts(
-  route: Route,
-  check: RouteCheck,
-  zoneName: (id: string) => string,
-  reviewing: boolean,
-  language: Language,
-): CheckedTexts {
+function checkedTexts(route: Route, check: RouteCheck, zoneName: (id: string) => string, language: Language): CheckedTexts {
   const en = language === 'en'
   const distance = (km: number): string => formatDistance(km, language)
   const total: Fact = [en ? 'Whole route' : 'Ruta completa', `${distance(check.totalKm)} · ${formatDuration(route.durationMinutes)}`]
@@ -274,13 +311,6 @@ function checkedTexts(
       en
         ? 'The route does not enter any zone that forbids your label now, according to the Atlas ZBE data.'
         : 'La ruta no entra en ninguna zona que ahora prohíba tu etiqueta, según los datos de Atlas ZBE.',
-      ...(reviewing
-        ? [
-            en
-              ? 'It does pass through zones with conditions or without published rules: review them below before you go.'
-              : 'Sí pasa por zonas con condiciones o sin reglas publicadas: revísalas abajo antes de ir.',
-          ]
-        : []),
     ],
     facts: [total],
     caution: null,
@@ -435,9 +465,19 @@ export function createRouteSummary(root: HTMLElement, chip: HTMLButtonElement, a
     if (state.kind === 'empty') return root.replaceChildren()
     if (state.kind !== 'checked') return root.replaceChildren(element('p', 'route-summary__line', lineText(state, language)))
 
-    const texts = checkedTexts(state.route, state.check, state.zoneName, state.review.length > 0, language)
+    const texts = checkedTexts(state.route, state.check, state.zoneName, language)
     const corridors = corridorText(state.check, state.zoneName, language)
-    const paragraphs = corridors ? [...texts.paragraphs, corridors] : texts.paragraphs
+    // In the order of the journey: the origin first, then the route, then what is on the way and at the end.
+    const atOrigin = state.review.filter((zone) => zone.place === 'origin')
+    const paragraphs = [
+      ...reviewTexts(atOrigin, language),
+      ...texts.paragraphs,
+      ...(corridors ? [corridors] : []),
+      ...reviewTexts(
+        state.review.filter((zone) => zone.place !== 'origin'),
+        language,
+      ),
+    ]
     const result = element('div', 'route-result')
     result.dataset.outcome = texts.outcome
     result.append(element('p', 'route-result__title', texts.title), ...paragraphs.map((text) => element('p', 'route-result__text', text)))
