@@ -289,11 +289,9 @@
   border-top: var(--border-line);
 }
 
-/* Two columns of notes on wide screens, so the list uses the whole width. */
 .menu__note ul {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-12) var(--space-40);
+  gap: var(--space-8);
   margin: var(--space-16) 0 0;
   padding-left: 1.2rem;
   color: var(--btn-text);
@@ -330,8 +328,7 @@
     --menu-padding: 1rem;
   }
 
-  .menu__hero,
-  .menu__note ul {
+  .menu__hero {
     grid-template-columns: minmax(0, 1fr);
   }
 
