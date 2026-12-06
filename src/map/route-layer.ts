@@ -1,7 +1,8 @@
 /**
- * Draws a checked route: the stretches the visitor may drive in solid green, the
- * stretches after a forbidden entry in dashed red, the origin, the destination and the
- * last point before the zone. Colours come from CSS classes (map-page.css).
+ * Draws a checked route: the stretches the visitor may drive in solid green, those that
+ * run between zones (corridors) in green with a light centre line, those inside a
+ * forbidden zone in dashed red, the origin, the destination and the last point before
+ * the zone. Colours come from CSS classes (map-page.css).
  */
 import L from 'leaflet'
 import type { Position } from 'geojson'
@@ -51,6 +52,10 @@ export function createRouteLayer(map: L.Map): RouteLayer {
       .bindTooltip(label, { direction: 'top', offset: [0, -radius] })
       .addTo(markers)
 
+  const line = (latLngs: L.LatLngTuple[], className: string, weight: number): void => {
+    L.polyline(latLngs, { pane: 'route', className, weight, interactive: false }).addTo(lines)
+  }
+
   return {
     setPoints(from, to, labels) {
       origin?.remove()
@@ -66,10 +71,9 @@ export function createRouteLayer(map: L.Map): RouteLayer {
       for (const stretch of check.stretches) {
         // A wide dark casing under each line keeps it readable over the map and the zones.
         const latLngs = stretch.line.coordinates.map(toLatLng)
-        L.polyline(latLngs, { pane: 'route', className: 'route-casing', weight: 9, interactive: false }).addTo(lines)
-        L.polyline(latLngs, { pane: 'route', className: `route-line route-line--${stretch.kind}`, weight: 5, interactive: false }).addTo(
-          lines,
-        )
+        line(latLngs, 'route-casing', 9)
+        line(latLngs, `route-line route-line--${stretch.kind}`, 5)
+        if (stretch.kind === 'corridor') line(latLngs, 'route-line route-line--corridor-mark', 1.5)
       }
       if (check.stop) {
         stop = marker(check.stop.point, 'route-point route-point--stop', labels.stop, 9)

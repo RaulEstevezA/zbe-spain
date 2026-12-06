@@ -162,13 +162,14 @@ function refreshRouteCheck(): void {
 
 /** Whether two checks of the same route give the same result. */
 function sameCheck(a: RouteCheck, b: RouteCheck): boolean {
-  return (
-    a.totalKm === b.totalKm &&
-    a.entry?.zoneId === b.entry?.zoneId &&
-    a.entry?.km === b.entry?.km &&
-    a.startsInside?.zoneId === b.startsInside?.zoneId &&
-    a.startsInside?.exitKm === b.startsInside?.exitKm
-  )
+  const key = (check: RouteCheck): string =>
+    JSON.stringify([
+      check.stretches.map(({ kind, fromKm, toKm }) => [kind, fromKm, toKm]),
+      check.entry?.zoneId,
+      check.startsInside?.zoneId,
+      check.corridors,
+    ])
+  return key(a) === key(b)
 }
 
 /** Name of a loaded zone, for the route summary. */

@@ -76,6 +76,32 @@ interface CheckedTexts {
   caution: string | null
 }
 
+/** Kinds of mark the route legend can explain. */
+type LegendKey = 'allowed' | 'corridor' | 'restricted' | 'stop'
+
+const LEGEND: Record<LegendKey, Record<Language, string>> = {
+  allowed: { es: 'Se puede circular', en: 'You may drive' },
+  corridor: { es: 'Vía excluida de la zona', en: 'Road excluded from the zone' },
+  restricted: { es: 'Dentro de zona prohibida', en: 'Inside a forbidden zone' },
+  stop: { es: 'Último punto antes de la zona', en: 'Last point before the zone' },
+}
+
+/**
+ * Explains the corridors of a route, if it has any.
+ *
+ * @returns A paragraph, or `null` when the route has no corridor.
+ */
+function corridorText(check: RouteCheck, zoneName: (id: string) => string, language: Language): string | null {
+  if (check.corridors.length === 0) return null
+  const km = check.corridors.reduce((sum, corridor) => sum + corridor.toKm - corridor.fromKm, 0)
+  const names = [...new Set(check.corridors.map((corridor) => zoneName(corridor.zoneId)))]
+  const list = new Intl.ListFormat(LOCALES[language], { type: 'conjunction' }).format(names)
+  const distance = formatDistance(km, language)
+  return language === 'en'
+    ? `${distance} of the route run along roads excluded from ${list}, such as motorways: they cross the zone but you may drive them. They are shown in green with a light line.`
+    : `${distance} de la ruta van por vías excluidas de ${list}, como autovías: atraviesan la zona, pero se puede circular por ellas. Se muestran en verde con una línea clara.`
+}
+
 function checkedTexts(
   route: Route,
   check: RouteCheck,
@@ -195,12 +221,11 @@ export function createRouteSummary(root: HTMLElement, onShowStop: () => void, on
     if (state.kind !== 'checked') return root.replaceChildren(element('p', 'route-summary__line', lineText(state, language)))
 
     const texts = checkedTexts(state.route, state.check, state.zoneName, state.review.length > 0, language)
+    const corridors = corridorText(state.check, state.zoneName, language)
+    const paragraphs = corridors ? [...texts.paragraphs, corridors] : texts.paragraphs
     const result = element('div', 'route-result')
     result.dataset.outcome = texts.outcome
-    result.append(
-      element('p', 'route-result__title', texts.title),
-      ...texts.paragraphs.map((text) => element('p', 'route-result__text', text)),
-    )
+    result.append(element('p', 'route-result__title', texts.title), ...paragraphs.map((text) => element('p', 'route-result__text', text)))
 
     const facts = element('dl', 'route-facts')
     for (const [term, value] of texts.facts) {
@@ -209,7 +234,7 @@ export function createRouteSummary(root: HTMLElement, onShowStop: () => void, on
       facts.append(row)
     }
 
-    const parts: HTMLElement[] = [result, facts]
+    const parts: HTMLElement[] = [result, routeLegend(state.check), facts]
     if (state.check.stop) {
       const show = element(
         'button',
@@ -223,6 +248,21 @@ export function createRouteSummary(root: HTMLElement, onShowStop: () => void, on
     if (texts.caution) parts.push(element('p', 'route-summary__caution', texts.caution))
     if (state.review.length > 0) parts.push(reviewList(state.review))
     root.replaceChildren(...parts)
+  }
+
+  const routeLegend = (check: RouteCheck): HTMLElement => {
+    const kinds = new Set(check.stretches.map((stretch) => stretch.kind))
+    const keys = (['allowed', 'corridor', 'restricted'] as const).filter((key) => kinds.has(key))
+    const list = element('ul', 'route-legend')
+    list.setAttribute('aria-label', language === 'en' ? 'Route key' : 'Leyenda de la ruta')
+    for (const key of check.stop ? [...keys, 'stop' as const] : keys) {
+      const item = element('li', 'route-legend__item')
+      const swatch = element('span', `route-legend__swatch route-legend__swatch--${key}`)
+      swatch.setAttribute('aria-hidden', 'true')
+      item.append(swatch, element('span', '', LEGEND[key][language]))
+      list.append(item)
+    }
+    return list
   }
 
   const reviewList = (zones: readonly ZoneToReview[]): HTMLElement => {

@@ -369,6 +369,53 @@
   line-height: var(--leading-prose);
 }
 
+/* Key of the drawn route, under the result. */
+.route-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+
+.route-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.route-legend__swatch {
+  flex: none;
+  width: 22px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+}
+
+.route-legend__swatch--allowed {
+  background: var(--success);
+}
+
+.route-legend__swatch--corridor {
+  background:
+    repeating-linear-gradient(to right, var(--text) 0 4px, transparent 4px 8px) center / 100% 1.5px no-repeat,
+    var(--success);
+}
+
+.route-legend__swatch--restricted {
+  background: repeating-linear-gradient(to right, var(--danger) 0 3px, transparent 3px 8px);
+}
+
+.route-legend__swatch--stop {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--page-bg);
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
 .route-review {
   display: grid;
   gap: var(--space-8);
@@ -443,8 +490,15 @@
   fill: none;
 }
 
-.route-line--allowed {
+.route-line--allowed,
+.route-line--corridor {
   stroke: var(--success);
+}
+
+/* Light dashes along a corridor: the road crosses the zone but can be driven. */
+.route-line--corridor-mark {
+  stroke: var(--text);
+  stroke-dasharray: 6 6;
 }
 
 .route-line--restricted {
