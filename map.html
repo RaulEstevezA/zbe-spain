@@ -65,6 +65,15 @@
           </fieldset>
           <p class="panel-section__hint" id="label-hint" role="status"></p>
         </section>
+
+        <section class="panel-section" aria-labelledby="zones-title">
+          <h2 id="zones-title" class="panel-section__title" data-en="Zones">Zonas</h2>
+          <div class="data-status">
+            <p class="data-status__text" id="data-status" role="status" data-state="loading">Cargando zonas de Atlas ZBE…</p>
+            <button class="button" id="data-retry" type="button" hidden data-en="Try again">Reintentar</button>
+          </div>
+          <ul class="legend" id="legend" aria-label="Leyenda del mapa" data-en-label="Map legend"></ul>
+        </section>
       </aside>
 
       <section class="map-shell" aria-label="Mapa" data-en-label="Map">

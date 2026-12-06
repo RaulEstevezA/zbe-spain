@@ -1,8 +1,10 @@
 /**
  * Entry point of the map page (map.html).
  *
- * Composes the page: the site language, the label chosen in the menu and the base map.
- * Each part lives in its own module; this file only connects them.
+ * Composes the page: the site language, the label chosen in the menu, the base map and
+ * the zones loaded from Atlas ZBE, coloured by their verdict for that label. Each part
+ * lives in its own module; this file only connects them and keeps the shared state
+ * (language, label and loaded zones).
  */
 import 'leaflet/dist/leaflet.css'
 import '../styles/site.css'
@@ -15,12 +17,22 @@ import { LABEL_PARAM, labelFromSearch } from '../labels/label-link'
 import { createLabelPicker } from '../labels/label-picker'
 import type { LabelCode } from '../labels/labels'
 import { createBaseMap } from '../map/base-map'
+import { createZoneLayer, type ZoneLayer } from '../map/zone-layer'
+import { loadAtlasZones, ZoneLoadError } from '../zones/atlas-zbe-source'
+import { spanishMoment } from '../zones/clock'
+import { assessZone, type Verdict } from '../zones/restriction'
+import type { Zone } from '../zones/zone'
+import { createDataStatus } from './data-status'
+import { createLegend } from './legend'
 
 /** Page description, translated for search engines and link previews. */
 const DESCRIPTION: Record<Language, string> = {
   es: 'Mapa de las Zonas de Bajas Emisiones de España según tu etiqueta ambiental.',
   en: "Map of Spain's Low Emission Zones for your environmental label.",
 }
+
+/** Verdicts depend on the time of day, so they are recalculated this often. */
+const REASSESS_INTERVAL_MS = 60_000
 
 /**
  * Text under the label picker.
@@ -45,20 +57,48 @@ function rememberInAddress(label: LabelCode): void {
   history.replaceState(null, '', url)
 }
 
+/**
+ * Gives every zone its verdict for a label at the current moment.
+ *
+ * @param zones The loaded zones.
+ * @param label The chosen label.
+ * @returns The verdict of each zone, by zone id.
+ */
+function assessAll(zones: readonly Zone[], label: LabelCode): Map<string, Verdict> {
+  const now = spanishMoment(new Date())
+  return new Map(zones.map((zone) => [zone.id, assessZone(zone, label, now).verdict]))
+}
+
 const hint = document.getElementById('label-hint') as HTMLElement
 const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')
 let label = labelFromSearch(location.search)
 let language: Language = 'es'
+let zones: Zone[] = []
+let zoneLayer: ZoneLayer | null = null
+
+/** Colours the zones for the current label, or neutrally when there is none. */
+function refreshVerdicts(): void {
+  if (label) document.body.dataset.label = label
+  zoneLayer?.setVerdicts(label ? assessAll(zones, label) : null)
+}
 
 const picker = createLabelPicker(document.getElementById('label-options') as HTMLElement, label, (next) => {
   label = next
   rememberInAddress(next)
   hint.textContent = labelHint(label, language)
+  refreshVerdicts()
 })
 
 // The map starts with the attribution in Spanish, the language of the HTML; the language
 // switcher applies the real language at once through its listeners.
 const baseMap = createBaseMap(document.getElementById('map') as HTMLElement, language)
+
+const dataStatus = createDataStatus(
+  document.getElementById('data-status') as HTMLElement,
+  document.getElementById('data-retry') as HTMLButtonElement,
+  () => void loadZones(),
+)
+const showLegend = createLegend(document.getElementById('legend') as HTMLElement)
 
 startLanguageSwitcher(document.querySelector('.language-switch') as HTMLElement, [
   createPageTranslator(document),
@@ -68,5 +108,25 @@ startLanguageSwitcher(document.querySelector('.language-switch') as HTMLElement,
     picker.setLanguage(next)
     hint.textContent = labelHint(label, next)
     baseMap.setLanguage(next)
+    dataStatus.setLanguage(next)
+    showLegend(next)
   },
 ])
+
+/** Downloads the zones and draws them. Called at start and by the retry button. */
+async function loadZones(): Promise<void> {
+  dataStatus.show({ kind: 'loading' })
+  try {
+    const data = await loadAtlasZones()
+    zones = data.zones
+    zoneLayer = createZoneLayer(baseMap.map, zones, (zone) => zoneLayer?.select(zone.id))
+    refreshVerdicts()
+    dataStatus.show({ kind: 'loaded', data })
+  } catch (error) {
+    dataStatus.show({ kind: 'failed', reason: error instanceof ZoneLoadError ? error.kind : 'unexpected' })
+    if (!(error instanceof ZoneLoadError)) console.error(error)
+  }
+}
+
+void loadZones()
+setInterval(refreshVerdicts, REASSESS_INTERVAL_MS)
