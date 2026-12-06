@@ -4,7 +4,8 @@
  *
  * Its usage policy allows at most one request per second and forbids searching while
  * the visitor types, so the demo searches only when a form is sent, and this module
- * waits when two searches come closer than a second. The clock and the wait are
+ * waits when two searches come closer than a second. The car park search (parking.ts)
+ * goes through the same throttle with `request`. The clock and the wait are
  * parameters so the throttle can be tested without waiting.
  */
 import type { Language } from '../i18n/language'
@@ -70,6 +71,14 @@ export interface Geocoder {
    * @throws {ServiceError} When the search fails.
    */
   search(query: string, language: Language): Promise<Place[]>
+  /**
+   * Sends any other Nominatim request through the same throttle.
+   *
+   * @param url A Nominatim address.
+   * @returns The parsed JSON answer.
+   * @throws {ServiceError} When the request fails.
+   */
+  request(url: URL): Promise<unknown>
 }
 
 /**
@@ -87,12 +96,16 @@ export function createGeocoder(
   online: () => boolean = () => navigator.onLine,
 ): Geocoder {
   let nextAllowed = 0
+  const request = async (url: URL): Promise<unknown> => {
+    const delay = nextAllowed - now()
+    nextAllowed = Math.max(now(), nextAllowed) + MIN_INTERVAL_MS
+    if (delay > 0) await wait(delay)
+    return fetchJson(fetchFn, url, online())
+  }
   return {
     async search(query, language) {
-      const delay = nextAllowed - now()
-      nextAllowed = Math.max(now(), nextAllowed) + MIN_INTERVAL_MS
-      if (delay > 0) await wait(delay)
-      return parsePlaces(await fetchJson(fetchFn, searchUrl(query, language), online()))
+      return parsePlaces(await request(searchUrl(query, language)))
     },
+    request,
   }
 }
