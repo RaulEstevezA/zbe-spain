@@ -138,7 +138,7 @@ function refreshRouteCheck(): void {
   const now = spanishMoment(new Date())
   const assessed = zones.map((zone) => ({ zone, verdict: assessZone(zone, label as LabelCode, now).verdict }))
   const shapes = (keep: (verdict: Verdict) => boolean) =>
-    assessed.filter(({ verdict }) => keep(verdict)).map(({ zone }) => ({ id: zone.id, geometry: zone.geometry }))
+    assessed.filter(({ verdict }) => keep(verdict)).map(({ zone }) => ({ id: zone.id, geometry: zone.geometry, group: zone.municipality }))
   const check = checkRoute(route.coordinates, shapes(cutsRoute))
   // Zones that do not cut the route but whose access depends on conditions or is unknown.
   const toReview = new Set(

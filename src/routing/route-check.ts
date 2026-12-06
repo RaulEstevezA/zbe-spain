@@ -6,9 +6,11 @@
  * Testing whole stretches, instead of each crossing, handles routes that start inside a
  * zone, that only touch a boundary without entering, or that cross several zones.
  *
- * The result splits the route into stretches the visitor may drive (`allowed`) and
- * stretches after the first forbidden entry (`restricted`), and gives the last point
- * before that entry. Distances are in kilometres along the route.
+ * The result splits the route into stretches outside every forbidden zone (`allowed`) and
+ * inside one (`restricted`), and gives the last point before the first entry. When the
+ * route starts inside a zone, the zones of that municipality are the area being left:
+ * crossing them again on the way out is not an entry, and the stop point is looked for
+ * in another municipality. Distances are in kilometres along the route.
  */
 import along from '@turf/along'
 import booleanPointInPolygon from '@turf/boolean-point-in-polygon'
@@ -24,6 +26,8 @@ import type { BBox, LineString, MultiPolygon, Position } from 'geojson'
 export interface ForbiddenZone {
   id: string
   geometry: MultiPolygon
+  /** Zones with the same group (their municipality) are one area for a route that starts in one of them; defaults to the id. */
+  group?: string
 }
 
 /** A piece of the route and whether the visitor may drive it. */
@@ -36,12 +40,13 @@ export interface RouteStretch {
 
 /** Result of {@link checkRoute}. */
 export interface RouteCheck {
-  /** `clear`: no forbidden zone on the way; `cut`: the route enters one. */
+  /** `clear`: no forbidden zone on the way; `cut`: the route starts in or enters one. */
   outcome: 'clear' | 'cut'
   totalKm: number
   /** Stretches in order along the route. */
   stretches: RouteStretch[]
   /** Zone the route starts in, and where it leaves it; `null` when it starts outside. */
+  /** The zone the route starts in, and where the route leaves the zones of its group for the last time before `entry`. */
   startsInside: { zoneId: string; exitKm: number } | null
   /** First forbidden entry after the start (or after leaving the starting zone). */
   entry: { zoneId: string; km: number; point: Position } | null
@@ -116,20 +121,31 @@ export function checkRoute(coordinates: Position[], zones: readonly ForbiddenZon
     return { fromKm, toKm, zoneId: zoneAt(route, (fromKm + toKm) / 2, nearby) }
   })
 
-  const first = pieces[0]
-  const startZone = first?.zoneId ?? null
-  // When the route starts inside a zone, the check continues from where it leaves it.
-  const exitKm = startZone ? (pieces.find((piece) => piece.zoneId === null)?.fromKm ?? totalKm) : 0
-  const entered = pieces.find((piece) => piece.zoneId !== null && piece.fromKm >= exitKm && piece.fromKm > 0)
-
-  const stretches: RouteStretch[] = []
-  const add = (kind: RouteStretch['kind'], fromKm: number, toKm: number): void => {
-    if (toKm - fromKm > 0) stretches.push({ kind, line: slice(route, fromKm, toKm), fromKm, toKm })
-  }
-  if (startZone) add('restricted', 0, exitKm)
+  const groupOf = (id: string): string => nearby.find((zone) => zone.id === id)?.group ?? id
+  const startZone = pieces[0]?.zoneId ?? null
+  const startGroup = startZone ? groupOf(startZone) : null
+  // The first entry into a zone that is not part of the area the route starts in.
+  const entered = pieces.find((piece) => piece.zoneId !== null && piece.fromKm > 0 && groupOf(piece.zoneId) !== startGroup)
   const entryKm = entered?.fromKm ?? totalKm
-  add('allowed', exitKm, entryKm)
-  add('restricted', entryKm, totalKm)
+  // Where the route leaves the starting area for the last time before that entry.
+  const exitKm = startGroup
+    ? Math.max(
+        0,
+        ...pieces
+          .filter((piece) => piece.zoneId && groupOf(piece.zoneId) === startGroup && piece.toKm <= entryKm)
+          .map((piece) => piece.toKm),
+      )
+    : 0
+
+  // Consecutive pieces of the same kind are drawn as one stretch.
+  const ranges: Omit<RouteStretch, 'line'>[] = []
+  for (const piece of pieces) {
+    const kind: RouteStretch['kind'] = piece.zoneId === null ? 'allowed' : 'restricted'
+    const last = ranges.at(-1)
+    if (last?.kind === kind) last.toKm = piece.toKm
+    else if (piece.toKm - piece.fromKm > 0) ranges.push({ kind, fromKm: piece.fromKm, toKm: piece.toKm })
+  }
+  const stretches: RouteStretch[] = ranges.map((range) => ({ ...range, line: slice(route, range.fromKm, range.toKm) }))
 
   const stopKm = entered ? Math.max(exitKm, entered.fromKm - STOP_BEFORE_KM) : null
   return {

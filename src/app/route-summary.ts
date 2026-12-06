@@ -97,8 +97,8 @@ function checkedTexts(
           ? `The whole route is inside ${zone}, which restricts your label now.`
           : `Toda la ruta está dentro de ${zone}, que ahora restringe tu etiqueta.`
         : en
-          ? `The origin is inside ${zone}, which restricts your label now. The first ${distance(exitKm)}, until the route leaves it, are marked in red.`
-          : `El origen está dentro de ${zone}, que ahora restringe tu etiqueta. Los primeros ${distance(exitKm)}, hasta que la ruta sale de ella, se marcan en rojo.`,
+          ? `The origin is inside ${zone}, which restricts your label now. The route leaves the zones of that city after ${distance(exitKm)}; the stretches inside them are marked in red.`
+          : `El origen está dentro de ${zone}, que ahora restringe tu etiqueta. La ruta sale de las zonas de esa ciudad a los ${distance(exitKm)}; los tramos dentro de ellas se marcan en rojo.`,
     )
   }
 
@@ -106,8 +106,8 @@ function checkedTexts(
     const zone = zoneName(check.entry.zoneId)
     paragraphs.push(
       en
-        ? `The route enters ${zone}, which restricts your label now. It is shown in green up to the last point before the boundary and in red from there.`
-        : `La ruta entra en ${zone}, que ahora restringe tu etiqueta. Se muestra en verde hasta el último punto antes del límite y en rojo desde ahí.`,
+        ? `The route enters ${zone}, which restricts your label now. The stretches inside forbidden zones are marked in red, and the point shows where to stop before the boundary.`
+        : `La ruta entra en ${zone}, que ahora restringe tu etiqueta. Los tramos dentro de zonas prohibidas se marcan en rojo, y el punto indica dónde parar antes del límite.`,
     )
     return {
       outcome: 'cut',

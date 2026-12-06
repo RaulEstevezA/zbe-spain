@@ -8,8 +8,8 @@ import { checkRoute, STOP_BEFORE_KM, zonesCrossed, type ForbiddenZone } from './
 
 const KM_PER_DEGREE = 111.195
 
-/** Square zone from `west` to `east` degrees of longitude, 1 degree tall, with optional holes. */
-function square(id: string, west: number, east: number, holes: Position[][] = []): ForbiddenZone {
+/** Square zone from `west` to `east` degrees of longitude, 1 degree tall, with optional holes and group. */
+function square(id: string, west: number, east: number, holes: Position[][] = [], group?: string): ForbiddenZone {
   const ring: Position[] = [
     [west, -0.5],
     [east, -0.5],
@@ -18,7 +18,7 @@ function square(id: string, west: number, east: number, holes: Position[][] = []
     [west, -0.5],
   ]
   const geometry: MultiPolygon = { type: 'MultiPolygon', coordinates: [[ring, ...holes]] }
-  return { id, geometry }
+  return { id, geometry, group }
 }
 
 /** Straight route along the equator. */
@@ -45,9 +45,9 @@ describe('checkRoute', () => {
     expect(result.entry?.km).toBeCloseTo(KM_PER_DEGREE, 0)
     expect(result.stop?.km).toBeCloseTo((result.entry?.km ?? 0) - STOP_BEFORE_KM, 5)
     expect(result.stop?.point[0]).toBeLessThan(1)
-    expect(kinds(result)).toEqual(['allowed', 'restricted'])
-    // The second stretch runs to the destination, even after leaving the zone.
-    expect(result.stretches[1]?.toKm).toBeCloseTo(result.totalKm, 5)
+    // Only the part inside the zone is restricted: after leaving it the route is allowed again.
+    expect(kinds(result)).toEqual(['allowed', 'restricted', 'allowed'])
+    expect(result.stretches[1]?.toKm).toBeCloseTo(KM_PER_DEGREE * 2, 0)
   })
 
   it('cuts a route whose destination is inside a zone', () => {
@@ -76,6 +76,20 @@ describe('checkRoute', () => {
     expect(result.entry?.zoneId).toBe('b')
     expect(result.entry?.km).toBeCloseTo(KM_PER_DEGREE * 1.5, 0)
     expect(kinds(result)).toEqual(['restricted', 'allowed', 'restricted'])
+  })
+
+  it('does not stop before the starting zone when the way out crosses it again', () => {
+    // Starts in a, leaves it, crosses a again and goes on to c.
+    const result = checkRoute(route(1.5, 5.5), [square('a', 1, 2), square('a2', 2.5, 3, [], 'a'), square('c', 5, 6)])
+    expect(result.startsInside?.zoneId).toBe('a')
+    expect(result.startsInside?.exitKm).toBeCloseTo(KM_PER_DEGREE * 1.5, 0)
+    expect(result.entry?.zoneId).toBe('c')
+    expect(kinds(result)).toEqual(['restricted', 'allowed', 'restricted', 'allowed', 'restricted'])
+  })
+
+  it('counts another municipality next to the start as an entry', () => {
+    const result = checkRoute(route(1.5, 3.5), [square('a', 1, 2, [], 'x'), square('b', 3, 4, [], 'y')])
+    expect(result.entry?.zoneId).toBe('b')
   })
 
   it('stays restricted when the route starts and ends in the same zone', () => {
