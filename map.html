@@ -66,6 +66,75 @@
           <p class="panel-section__hint" id="label-hint" role="status"></p>
         </section>
 
+        <!-- Route planner: origin and destination, and the result of checking the route. -->
+        <section class="panel-section route-planner" id="route-planner" aria-labelledby="route-title">
+          <h2 id="route-title" class="panel-section__title" data-en="Route">Ruta</h2>
+          <form class="route-end" data-end="origin" role="search" aria-labelledby="route-origin-label">
+            <label class="field__label" id="route-origin-label" for="route-origin" data-en="From">Origen</label>
+            <div class="route-end__row">
+              <input
+                class="input route-end__input"
+                id="route-origin"
+                type="search"
+                enterkeyhint="search"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Dirección o lugar, e Intro"
+                data-en-placeholder="Address or place, then Enter"
+                aria-describedby="route-origin-status"
+              />
+              <button
+                type="button"
+                class="button route-end__pick"
+                aria-pressed="false"
+                aria-label="Marcar el origen en el mapa"
+                data-en-label="Pick the origin on the map"
+                title="Marcar el origen en el mapa"
+              >
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 14.5s5-4.6 5-8.5a5 5 0 0 0-10 0c0 3.9 5 8.5 5 8.5z" />
+                  <circle cx="8" cy="6" r="1.8" />
+                </svg>
+              </button>
+            </div>
+            <p class="route-end__status" id="route-origin-status" role="status"></p>
+            <ul class="route-end__results" hidden></ul>
+          </form>
+          <form class="route-end" data-end="destination" role="search" aria-labelledby="route-destination-label">
+            <label class="field__label" id="route-destination-label" for="route-destination" data-en="To">Destino</label>
+            <div class="route-end__row">
+              <input
+                class="input route-end__input"
+                id="route-destination"
+                type="search"
+                enterkeyhint="search"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Dirección o lugar, e Intro"
+                data-en-placeholder="Address or place, then Enter"
+                aria-describedby="route-destination-status"
+              />
+              <button
+                type="button"
+                class="button route-end__pick"
+                aria-pressed="false"
+                aria-label="Marcar el destino en el mapa"
+                data-en-label="Pick the destination on the map"
+                title="Marcar el destino en el mapa"
+              >
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 14.5s5-4.6 5-8.5a5 5 0 0 0-10 0c0 3.9 5 8.5 5 8.5z" />
+                  <circle cx="8" cy="6" r="1.8" />
+                </svg>
+              </button>
+            </div>
+            <p class="route-end__status" id="route-destination-status" role="status"></p>
+            <ul class="route-end__results" hidden></ul>
+          </form>
+          <button type="button" class="button route-planner__clear" id="route-clear" hidden data-en="Clear route">Borrar ruta</button>
+          <div class="route-summary" id="route-summary" aria-live="polite"></div>
+        </section>
+
         <!-- Details of the zone selected on the map or in the list below. -->
         <section class="panel-section zone-panel" id="zone-panel" aria-labelledby="zone-title" hidden>
           <div class="zone-panel__header">
@@ -116,6 +185,16 @@
                   >colaboradores de OpenStreetMap</a
                 >
                 · <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>
+              </p>
+              <p>
+                <span data-en="Routes by">Rutas de</span>
+                <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a>
+                <span data-en="(public demo server)">(servidor público de demostración)</span> ·
+                <span data-en="Search by">Búsqueda de</span>
+                <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a>.
+                <span data-en="Addresses and points are only sent to these services to find the place and the route; nothing is saved."
+                  >Las direcciones y puntos solo se envían a estos servicios para encontrar el lugar y la ruta; no se guarda nada.</span
+                >
               </p>
             </div>
           </details>

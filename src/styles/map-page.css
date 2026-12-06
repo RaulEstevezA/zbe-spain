@@ -192,6 +192,285 @@
   }
 }
 
+/* ---------- Route planner ---------- */
+
+.route-end {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.route-end__row {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.route-end__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.route-end__pick {
+  flex: none;
+  padding-inline: 0.7rem;
+}
+
+/* Pressed while the map waits for a click. */
+.route-end__pick[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.route-end__status {
+  color: var(--muted);
+  font-size: var(--font-label);
+}
+
+.route-end__status:empty {
+  display: none;
+}
+
+.route-end__status[data-state='failed'],
+.route-end__status[data-state='short'] {
+  color: var(--warning);
+}
+
+.route-end__status[data-state='picking'] {
+  color: var(--accent-text);
+}
+
+.route-end__results {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: var(--border-line);
+  border-radius: var(--radius-sm);
+  background: var(--page-bg);
+}
+
+.route-end__results li + li {
+  border-top: var(--border-line);
+}
+
+.route-end__result {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-8) var(--space-12);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.route-end__result:hover,
+.route-end__result:focus-visible {
+  background: var(--surface-raised);
+}
+
+.route-end__result span {
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+
+.route-planner__clear {
+  justify-self: start;
+}
+
+.route-summary {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.route-summary:empty {
+  display: none;
+}
+
+.route-summary__line {
+  color: var(--muted);
+  font-size: var(--font-label);
+}
+
+.route-summary[data-state='failed'] .route-summary__line {
+  color: var(--warning);
+}
+
+/* Result box: green border when the route is clear, red when it is cut. */
+.route-result {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-12) var(--space-16);
+  border: var(--border-line);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  background: var(--page-bg);
+}
+
+.route-result[data-outcome='clear'] {
+  border-color: var(--success);
+}
+
+.route-result[data-outcome='cut'] {
+  border-color: var(--danger);
+}
+
+.route-result__title {
+  color: var(--text);
+  font-weight: var(--weight-bold);
+}
+
+.route-result__text {
+  color: var(--btn-text);
+  font-size: var(--font-small);
+  line-height: var(--leading-prose);
+}
+
+.route-facts {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+}
+
+.route-facts__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  font-size: var(--font-small);
+}
+
+.route-facts__term {
+  color: var(--muted);
+}
+
+.route-facts__value {
+  margin: 0;
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.route-summary__show {
+  justify-self: start;
+}
+
+.route-summary__caution {
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--btn-text);
+  font-size: var(--font-label);
+  line-height: var(--leading-prose);
+}
+
+.route-review {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.route-review__title {
+  color: var(--muted);
+  font-size: var(--font-label);
+}
+
+.route-review__list {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-review__zone {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-8) var(--space-12);
+  border: var(--border-line);
+  border-radius: var(--radius-sm);
+  background: var(--page-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.route-review__zone:hover {
+  border-color: var(--muted);
+}
+
+.route-review__swatch {
+  width: 12px;
+  height: 12px;
+  border: 2px solid;
+  border-radius: 3px;
+}
+
+.route-review__verdict {
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+
+/* ---------- Route on the map ----------
+   Same drawing as the menu illustration: solid green where the visitor may drive,
+   dashed red after a forbidden entry, a light point with a dark ring where to stop. */
+
+.map--picking,
+.map--picking .leaflet-interactive {
+  cursor: crosshair;
+}
+
+.route-casing {
+  stroke: var(--page-bg);
+  stroke-opacity: 0.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.route-line {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.route-line--allowed {
+  stroke: var(--success);
+}
+
+.route-line--restricted {
+  stroke: var(--danger);
+  stroke-dasharray: 2 10;
+}
+
+.route-point {
+  stroke: var(--page-bg);
+  fill-opacity: 1;
+}
+
+.route-point--origin {
+  fill: var(--page-bg);
+  stroke: var(--success);
+}
+
+.route-point--destination {
+  fill: var(--accent);
+}
+
+.route-point--stop {
+  fill: var(--text);
+  stroke-width: 4;
+}
+
 /* ---------- Data status ---------- */
 
 .data-status {

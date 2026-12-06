@@ -1,10 +1,11 @@
 /**
  * Entry point of the map page (map.html).
  *
- * Composes the page: the site language, the label chosen in the menu, the base map and
- * the zones loaded from Atlas ZBE, coloured by their verdict for that label. Each part
- * lives in its own module; this file only connects them and keeps the shared state
- * (language, label and loaded zones).
+ * Composes the page: the site language, the label chosen in the menu, the base map, the
+ * zones loaded from Atlas ZBE, coloured by their verdict for that label, and the route
+ * planner, which cuts the route before the first zone the label cannot enter now. Each
+ * part lives in its own module; this file only connects them and keeps the shared state
+ * (language, label, loaded zones and the current route).
  */
 import 'leaflet/dist/leaflet.css'
 import '../styles/site.css'
@@ -17,13 +18,21 @@ import { LABEL_PARAM, labelFromSearch } from '../labels/label-link'
 import { createLabelPicker } from '../labels/label-picker'
 import type { LabelCode } from '../labels/labels'
 import { createBaseMap } from '../map/base-map'
+import { createPointPicker } from '../map/point-picker'
+import { createRouteLayer, type RouteLabels } from '../map/route-layer'
 import { createZoneLayer, type ZoneLayer } from '../map/zone-layer'
+import { createGeocoder } from '../routing/nominatim-geocoder'
+import { findRoute, type Route } from '../routing/osrm-router'
+import { checkRoute, zonesCrossed, type RouteCheck } from '../routing/route-check'
+import { ServiceError } from '../routing/service-error'
 import { loadAtlasZones, ZoneLoadError } from '../zones/atlas-zbe-source'
 import { spanishMoment } from '../zones/clock'
-import { assessZone, type Verdict } from '../zones/restriction'
+import { assessZone, cutsRoute, type Verdict } from '../zones/restriction'
 import type { Zone } from '../zones/zone'
 import { createDataStatus } from './data-status'
 import { createLegend } from './legend'
+import { createRouteForm, type ChosenPlace, type RouteEnd } from './route-form'
+import { createRouteSummary } from './route-summary'
 import { createZoneFinder } from './zone-finder'
 import { createZonePanel } from './zone-panel'
 
@@ -35,6 +44,15 @@ const DESCRIPTION: Record<Language, string> = {
 
 /** Verdicts depend on the time of day, so they are recalculated this often. */
 const REASSESS_INTERVAL_MS = 60_000
+
+/** Tooltips of the route markers. */
+const ROUTE_LABELS: Record<Language, RouteLabels> = {
+  es: { origin: 'Origen', destination: 'Destino', stop: 'Último punto antes de la zona' },
+  en: { origin: 'Origin', destination: 'Destination', stop: 'Last point before the zone' },
+}
+
+/** Zoom used to show a single origin or destination. */
+const POINT_ZOOM = 14
 
 /**
  * Text under the label picker.
@@ -78,6 +96,13 @@ let language: Language = 'es'
 let zones: Zone[] = []
 let zoneLayer: ZoneLayer | null = null
 let selectedZone: Zone | null = null
+const ends: Record<RouteEnd, ChosenPlace | null> = { origin: null, destination: null }
+let route: Route | null = null
+let routeCheck: RouteCheck | null = null
+/** Zones to review of the shown check, to know whether a new check changes anything. */
+let routeReviewKey = ''
+/** Identifies the latest route request, so a slower earlier answer is discarded. */
+let routeRequest = 0
 
 /** Shows the selected zone in the panel, assessed for the current label. */
 function refreshZonePanel(): void {
@@ -95,6 +120,108 @@ function refreshVerdicts(): void {
   if (label) document.body.dataset.label = label
   zoneLayer?.setVerdicts(label ? assessAll(zones, label) : null)
   refreshZonePanel()
+  refreshRouteCheck()
+}
+
+/**
+ * Checks the current route against the zones that restrict the label now and draws the
+ * result. Called when the route arrives and whenever the verdicts may have changed.
+ */
+function refreshRouteCheck(): void {
+  if (!route) return
+  if (!label || zones.length === 0) {
+    routeCheck = null
+    routeLayer.setRoute(null, ROUTE_LABELS[language])
+    routeSummary.show({ kind: label ? 'no_zones' : 'no_label' })
+    return
+  }
+  const now = spanishMoment(new Date())
+  const assessed = zones.map((zone) => ({ zone, verdict: assessZone(zone, label as LabelCode, now).verdict }))
+  const shapes = (keep: (verdict: Verdict) => boolean) =>
+    assessed.filter(({ verdict }) => keep(verdict)).map(({ zone }) => ({ id: zone.id, geometry: zone.geometry }))
+  const check = checkRoute(route.coordinates, shapes(cutsRoute))
+  // Zones that do not cut the route but whose access depends on conditions or is unknown.
+  const toReview = new Set(
+    zonesCrossed(
+      route.coordinates,
+      shapes((verdict) => verdict === 'conditional' || verdict === 'unknown'),
+    ),
+  )
+  const review = assessed
+    .filter(({ zone }) => toReview.has(zone.id))
+    .map(({ zone, verdict }) => ({ id: zone.id, name: zone.name, verdict }))
+  // The minute-by-minute reassessment usually changes nothing: the panel is left alone
+  // then, so a focused button is not replaced under the visitor.
+  const reviewKey = review.map((zone) => `${zone.id}:${zone.verdict}`).join()
+  if (routeCheck && sameCheck(routeCheck, check) && reviewKey === routeReviewKey) return
+  routeReviewKey = reviewKey
+  routeCheck = check
+  routeLayer.setRoute(check, ROUTE_LABELS[language])
+  routeSummary.show({ kind: 'checked', route, check, zoneName, review })
+}
+
+/** Whether two checks of the same route give the same result. */
+function sameCheck(a: RouteCheck, b: RouteCheck): boolean {
+  return (
+    a.totalKm === b.totalKm &&
+    a.entry?.zoneId === b.entry?.zoneId &&
+    a.entry?.km === b.entry?.km &&
+    a.startsInside?.zoneId === b.startsInside?.zoneId &&
+    a.startsInside?.exitKm === b.startsInside?.exitKm
+  )
+}
+
+/** Name of a loaded zone, for the route summary. */
+function zoneName(id: string): string {
+  return zones.find((zone) => zone.id === id)?.name ?? id
+}
+
+/** Draws the origin and destination markers that are set. */
+function drawEnds(): void {
+  routeLayer.setPoints(ends.origin?.lonLat ?? null, ends.destination?.lonLat ?? null, ROUTE_LABELS[language])
+  clearRoute.hidden = !ends.origin && !ends.destination
+}
+
+/** Asks for the route between the chosen origin and destination, then checks it. */
+async function planRoute(): Promise<void> {
+  const id = ++routeRequest
+  route = null
+  routeCheck = null
+  routeLayer.setRoute(null, ROUTE_LABELS[language])
+  if (!ends.origin || !ends.destination) {
+    routeSummary.show({ kind: ends.origin || ends.destination ? 'incomplete' : 'empty' })
+    return
+  }
+  routeSummary.show({ kind: 'routing' })
+  try {
+    const found = await findRoute(ends.origin.lonLat, ends.destination.lonLat)
+    if (id !== routeRequest) return
+    route = found
+    refreshRouteCheck()
+    routeLayer.showAll()
+  } catch (error) {
+    if (id !== routeRequest) return
+    routeSummary.show({ kind: 'failed', failure: error instanceof ServiceError ? error.kind : 'unexpected' })
+    if (!(error instanceof ServiceError)) console.error(error)
+  }
+}
+
+/**
+ * Receives a new origin or destination from the form.
+ *
+ * @param end Which end changed.
+ * @param place The chosen place, or `null` when the field was emptied.
+ */
+function setEnd(end: RouteEnd, place: ChosenPlace | null): void {
+  ends[end] = place
+  drawEnds()
+  const other = ends[end === 'origin' ? 'destination' : 'origin']
+  // With a single point there is no route to frame: the map shows that point.
+  if (place && !other) {
+    const [lon, lat] = place.lonLat
+    baseMap.map.setView([lat, lon], Math.max(baseMap.map.getZoom(), POINT_ZOOM))
+  }
+  void planRoute()
 }
 
 /**
@@ -122,6 +249,24 @@ const picker = createLabelPicker(document.getElementById('label-options') as HTM
 // switcher applies the real language at once through its listeners.
 const baseMap = createBaseMap(document.getElementById('map') as HTMLElement, language)
 
+const pointPicker = createPointPicker(baseMap.map)
+const routeLayer = createRouteLayer(baseMap.map)
+const routeForm = createRouteForm(document.getElementById('route-planner') as HTMLElement, createGeocoder(), pointPicker, setEnd)
+const routeSummary = createRouteSummary(
+  document.getElementById('route-summary') as HTMLElement,
+  () => routeLayer.showStop(),
+  (id) => selectZone(zones.find((zone) => zone.id === id) ?? null, true),
+)
+const clearRoute = document.getElementById('route-clear') as HTMLButtonElement
+clearRoute.addEventListener('click', () => {
+  routeForm.clear()
+  ends.origin = null
+  ends.destination = null
+  drawEnds()
+  void planRoute()
+  ;(document.getElementById('route-origin') as HTMLInputElement).focus()
+})
+
 const dataStatus = createDataStatus(
   document.getElementById('data-status') as HTMLElement,
   document.getElementById('data-retry') as HTMLButtonElement,
@@ -143,6 +288,10 @@ startLanguageSwitcher(document.querySelector('.language-switch') as HTMLElement,
     showLegend(next)
     zonePanel.setLanguage(next)
     zoneFinder.setLanguage(next)
+    routeForm.setLanguage(next)
+    routeSummary.setLanguage(next)
+    drawEnds()
+    if (routeCheck) routeLayer.setRoute(routeCheck, ROUTE_LABELS[next])
   },
 ])
 
@@ -168,7 +317,10 @@ async function loadZones(): Promise<void> {
   try {
     const data = await loadAtlasZones()
     zones = data.zones
-    zoneLayer = createZoneLayer(baseMap.map, zones, (zone) => selectZone(zone))
+    // While a route point is being picked, a click on a zone sets the point instead.
+    zoneLayer = createZoneLayer(baseMap.map, zones, (zone) => {
+      if (!pointPicker.active()) selectZone(zone)
+    })
     zoneFinder.setZones(zones)
     showCredits(data.attribution)
     refreshVerdicts()
