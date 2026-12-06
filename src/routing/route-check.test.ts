@@ -99,6 +99,38 @@ describe('checkRoute', () => {
     expect(kinds(result)).toEqual(['restricted'])
   })
 
+  it('marks the corridor between two zones and lets the route through', () => {
+    const north = square('n', 1, 2)
+    const south = square('s', 1, 2)
+    // Both halves leave a 0.002° road along the equator.
+    north.geometry.coordinates = [
+      [
+        [
+          [1, 0.001],
+          [2, 0.001],
+          [2, 0.5],
+          [1, 0.5],
+          [1, 0.001],
+        ],
+      ],
+    ]
+    south.geometry.coordinates = [
+      [
+        [
+          [1, -0.5],
+          [2, -0.5],
+          [2, -0.001],
+          [1, -0.001],
+          [1, -0.5],
+        ],
+      ],
+    ]
+    const result = checkRoute(route(0, 3), [north, south])
+    expect(result.outcome).toBe('clear')
+    expect(kinds(result)).toEqual(['allowed', 'corridor', 'allowed'])
+    expect(result.corridors[0]?.fromKm).toBeCloseTo(KM_PER_DEGREE, 0)
+  })
+
   it('does not count a route that only touches a corner', () => {
     const corner: Position[] = [
       [0, 1.5],

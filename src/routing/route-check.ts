@@ -7,7 +7,8 @@
  * zone, that only touch a boundary without entering, or that cross several zones.
  *
  * The result splits the route into stretches outside every forbidden zone (`allowed`) and
- * inside one (`restricted`), and gives the last point before the first entry. When the
+ * inside one (`restricted`), with the corridors between zones apart (`corridor`, see
+ * corridors.ts), and gives the last point before the first entry. When the
  * route starts inside a zone, the zones of that municipality are the area being left:
  * crossing them again on the way out is not an entry, and the stop point is looked for
  * in another municipality. Distances are in kilometres along the route.
@@ -20,6 +21,7 @@ import length from '@turf/length'
 import lineIntersect from '@turf/line-intersect'
 import lineSliceAlong from '@turf/line-slice-along'
 import nearestPointOnLine from '@turf/nearest-point-on-line'
+import { BOX_MARGIN, findCorridors, type Corridor } from './corridors'
 import type { BBox, LineString, MultiPolygon, Position } from 'geojson'
 
 /** A zone the route must not enter. */
@@ -32,7 +34,8 @@ export interface ForbiddenZone {
 
 /** A piece of the route and whether the visitor may drive it. */
 export interface RouteStretch {
-  kind: 'allowed' | 'restricted'
+  /** `corridor`: allowed, but with a forbidden zone on both sides, such as an excluded motorway. */
+  kind: 'allowed' | 'corridor' | 'restricted'
   line: LineString
   fromKm: number
   toKm: number
@@ -52,6 +55,8 @@ export interface RouteCheck {
   entry: { zoneId: string; km: number; point: Position } | null
   /** Last point before that entry, `stopBeforeKm` short of it. */
   stop: { km: number; point: Position } | null
+  /** Allowed stretches that run between forbidden zones. */
+  corridors: Corridor[]
 }
 
 /**
@@ -59,6 +64,9 @@ export interface RouteCheck {
  * outside even with the approximate perimeters some zones have.
  */
 export const STOP_BEFORE_KM = 0.03
+
+/** Pieces shorter than this (a millimetre) are rounding leftovers. */
+const TINY_KM = 1e-6
 
 /** Crossings closer than this are the same one (a vertex shared by two edges). */
 const SAME_POINT_KM = 0.001
@@ -98,6 +106,28 @@ function zoneAt(route: LineString, km: number, zones: readonly ForbiddenZone[]):
 /** Cuts the part of the route between two distances. */
 function slice(route: LineString, fromKm: number, toKm: number): LineString {
   return lineSliceAlong(feature(route), fromKm, toKm).geometry
+}
+
+/**
+ * Splits the allowed ranges at the corridors found in them.
+ *
+ * @param ranges Consecutive ranges covering the route.
+ * @param corridors Corridors inside the allowed ranges, in route order.
+ */
+function splitCorridors(ranges: readonly Omit<RouteStretch, 'line'>[], corridors: readonly Corridor[]): Omit<RouteStretch, 'line'>[] {
+  const result: Omit<RouteStretch, 'line'>[] = []
+  for (const range of ranges) {
+    let km = range.fromKm
+    if (range.kind === 'allowed') {
+      for (const corridor of corridors.filter((item) => item.fromKm >= range.fromKm && item.toKm <= range.toKm)) {
+        if (corridor.fromKm - km > TINY_KM) result.push({ kind: 'allowed', fromKm: km, toKm: corridor.fromKm })
+        result.push({ kind: 'corridor', fromKm: corridor.fromKm, toKm: corridor.toKm })
+        km = corridor.toKm
+      }
+    }
+    if (range.toKm - km > TINY_KM) result.push({ kind: range.kind, fromKm: km, toKm: range.toKm })
+  }
+  return result
 }
 
 /**
@@ -145,7 +175,18 @@ export function checkRoute(coordinates: Position[], zones: readonly ForbiddenZon
     if (last?.kind === kind) last.toKm = piece.toKm
     else if (piece.toKm - piece.fromKm > 0) ranges.push({ kind, fromKm: piece.fromKm, toKm: piece.toKm })
   }
-  const stretches: RouteStretch[] = ranges.map((range) => ({ ...range, line: slice(route, range.fromKm, range.toKm) }))
+  // Corridor zones run beside the route without touching it, so the box is widened a little.
+  const widened: BBox = [routeBox[0] - BOX_MARGIN, routeBox[1] - BOX_MARGIN, routeBox[2] + BOX_MARGIN, routeBox[3] + BOX_MARGIN]
+  const beside = zones.filter((zone) => boxesOverlap(widened, bbox(zone.geometry)))
+  const corridors = findCorridors(
+    route.coordinates,
+    ranges.filter((range) => range.kind === 'allowed'),
+    beside,
+  )
+  const stretches: RouteStretch[] = splitCorridors(ranges, corridors).map((range) => ({
+    ...range,
+    line: slice(route, range.fromKm, range.toKm),
+  }))
 
   const stopKm = entered ? Math.max(exitKm, entered.fromKm - STOP_BEFORE_KM) : null
   return {
@@ -157,6 +198,7 @@ export function checkRoute(coordinates: Position[], zones: readonly ForbiddenZon
       ? { zoneId: entered.zoneId, km: entered.fromKm, point: along(feature(route), entered.fromKm).geometry.coordinates }
       : null,
     stop: stopKm === null ? null : { km: stopKm, point: along(feature(route), stopKm).geometry.coordinates },
+    corridors,
   }
 }
 
