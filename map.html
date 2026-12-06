@@ -56,8 +56,10 @@
     </header>
 
     <main class="workspace">
+      <!-- On narrow screens the label and route sections (panel-section--lead) go above the
+           map and the rest below it; see map-page.css. -->
       <aside class="side-panel" aria-label="Panel de control" data-en-label="Control panel">
-        <section class="panel-section" aria-labelledby="panel-label-title">
+        <section class="panel-section panel-section--lead" aria-labelledby="panel-label-title">
           <h2 id="panel-label-title" class="panel-section__title" data-en="Your label">Tu etiqueta</h2>
           <fieldset class="label-picker label-picker--compact">
             <legend class="visually-hidden" data-en="DGT environmental label">Etiqueta ambiental de la DGT</legend>
@@ -67,7 +69,7 @@
         </section>
 
         <!-- Route planner: origin and destination, and the result of checking the route. -->
-        <section class="panel-section route-planner" id="route-planner" aria-labelledby="route-title">
+        <section class="panel-section panel-section--lead route-planner" id="route-planner" aria-labelledby="route-title">
           <h2 id="route-title" class="panel-section__title" data-en="Route">Ruta</h2>
           <form class="route-end" data-end="origin" role="search" aria-labelledby="route-origin-label">
             <label class="field__label" id="route-origin-label" for="route-origin" data-en="From">Origen</label>

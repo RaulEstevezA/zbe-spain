@@ -185,10 +185,29 @@
     height: 70dvh;
   }
 
+  /* The panel stops being a box so its sections can sit around the map: the label and
+     the route first, then the map, then the zone details, the zones and the sources. */
   .side-panel {
-    overflow: visible;
-    border-right: 0;
-    border-bottom: var(--border-line);
+    display: contents;
+  }
+
+  .panel-section {
+    order: 2;
+    padding: var(--space-24) var(--space-20);
+    background: var(--surface);
+  }
+
+  .panel-section--lead {
+    order: 0;
+  }
+
+  .panel-section--lead:first-child {
+    padding-top: var(--space-20);
+  }
+
+  .map-shell {
+    order: 1;
+    border-block: var(--border-line);
   }
 }
 
