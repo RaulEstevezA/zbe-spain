@@ -146,6 +146,22 @@ startLanguageSwitcher(document.querySelector('.language-switch') as HTMLElement,
   },
 ])
 
+/**
+ * Lists the credits Atlas ZBE publishes with its data, as the ODbL licence requires.
+ *
+ * @param lines One credit per source, in Spanish, as published.
+ */
+function showCredits(lines: readonly string[]): void {
+  const list = document.getElementById('credits-list') as HTMLElement
+  list.replaceChildren(
+    ...lines.map((line) => {
+      const item = document.createElement('li')
+      item.textContent = line
+      return item
+    }),
+  )
+}
+
 /** Downloads the zones and draws them. Called at start and by the retry button. */
 async function loadZones(): Promise<void> {
   dataStatus.show({ kind: 'loading' })
@@ -154,6 +170,7 @@ async function loadZones(): Promise<void> {
     zones = data.zones
     zoneLayer = createZoneLayer(baseMap.map, zones, (zone) => selectZone(zone))
     zoneFinder.setZones(zones)
+    showCredits(data.attribution)
     refreshVerdicts()
     dataStatus.show({ kind: 'loaded', data })
   } catch (error) {

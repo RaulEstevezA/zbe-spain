@@ -491,3 +491,31 @@
   margin: 0;
   color: var(--text);
 }
+
+/* ---------- Credits ---------- */
+
+.credits__summary {
+  color: var(--muted);
+  font-size: var(--font-label);
+  cursor: pointer;
+}
+
+.credits__summary:hover {
+  color: var(--text);
+}
+
+.credits__body {
+  display: grid;
+  gap: var(--space-8);
+  padding-top: var(--space-12);
+  color: var(--muted);
+  font-size: var(--font-caption);
+  line-height: var(--leading-base);
+}
+
+.credits__list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-left: 1.1rem;
+}
