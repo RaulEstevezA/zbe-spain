@@ -41,8 +41,8 @@ export const LABELS: readonly Label[] = [
     code: 'C',
     name: { es: 'Etiqueta C', en: 'Label C' },
     vehicles: {
-      es: 'Por lo general, gasolina desde 2006 y diésel desde 2014.',
-      en: 'Usually petrol cars from 2006 and diesel cars from 2014.',
+      es: 'Por lo general, gasolina desde 2006 y diésel desde septiembre de 2015.',
+      en: 'Usually petrol cars from 2006 and diesel cars from September 2015.',
     },
   },
   {
