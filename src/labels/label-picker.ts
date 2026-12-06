@@ -32,6 +32,8 @@ export function createLabelPicker(container: HTMLElement, selected: LabelCode | 
     input.name = 'label'
     input.value = label.code
     input.checked = label.code === selected
+    // The browser must not restore an old choice on reload: the menu always starts empty.
+    input.autocomplete = 'off'
     input.addEventListener('change', () => onChange(label.code))
 
     // Badge drawn like the DGT sticker (styles/labels.css); "A" has no sticker, so it gets a dash.

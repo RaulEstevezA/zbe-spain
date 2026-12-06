@@ -64,7 +64,8 @@
             entra, verás hasta dónde puedes llegar antes del límite, para buscar dónde dejar el vehículo.
           </p>
           <div class="menu__cta">
-            <a class="button button--primary menu__open" href="./map.html" aria-describedby="label-status">
+            <!-- Disabled until a label is chosen; the script adds the href with the label. -->
+            <a class="button button--primary menu__open" id="open-map" aria-disabled="true" aria-describedby="label-status">
               <span data-en="Open map">Abrir mapa</span>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
                 <path d="M3 8h10M9 4l4 4-4 4" />
@@ -148,8 +149,8 @@
             <li data-en="The point before a zone is not necessarily a place where you may stop or park.">
               El punto anterior a una zona no es necesariamente un lugar donde se pueda parar o aparcar.
             </li>
-            <li data-en="Your label is remembered in this browser. Addresses and routes are not saved.">
-              Tu etiqueta se recuerda en este navegador. Las direcciones y las rutas no se guardan.
+            <li data-en="Nothing is saved: neither your label, nor addresses, nor routes.">
+              No se guarda nada: ni tu etiqueta, ni las direcciones, ni las rutas.
             </li>
           </ul>
         </aside>

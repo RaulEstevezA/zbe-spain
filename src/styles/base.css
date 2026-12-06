@@ -146,12 +146,14 @@ button {
   text-decoration: none;
 }
 
-.button:hover:not(:disabled) {
+.button:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--muted);
   background: var(--border);
 }
 
-.button:disabled {
+/* Links have no disabled state: aria-disabled marks one that cannot be followed yet. */
+.button:disabled,
+.button[aria-disabled='true'] {
   opacity: 0.6;
   cursor: default;
 }
@@ -168,7 +170,7 @@ button {
   color: var(--on-accent);
 }
 
-.button--primary:hover:not(:disabled) {
+.button--primary:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--accent-text);
   background: var(--accent-text);
 }
