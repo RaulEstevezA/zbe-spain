@@ -5,7 +5,9 @@
  * far the visitor can drive before the boundary and how far the destination is from
  * there. Zones the route passes through that do not cut it but depend on conditions, or
  * publish no rules, are listed to be reviewed. On request, it lists public car parks
- * outside the zones near the stop point (see parking.ts). It always reminds that the point before a zone is not necessarily a place where
+ * outside the zones near the stop point (see parking.ts). A short status chip, shown next
+ * to the route fields on narrow screens where the result is below the map, sums it up
+ * and leads to it. It always reminds that the point before a zone is not necessarily a place where
  * one may stop or park. The texts are rebuilt on every language change.
  */
 import { LOCALES, type Language } from '../i18n/language'
@@ -41,6 +43,53 @@ export interface RouteSummaryActions {
   findParking(): void
   /** Shows a car park on the map. */
   showParking(id: string): void
+  /** Takes the visitor to the result, from the status chip. */
+  showResult(): void
+}
+
+/** Colour of the status chip. */
+export type ChipTone = 'neutral' | 'success' | 'warning' | 'danger'
+
+/** The status chip: a few words and a tone, and whether there is a result to go to. */
+export interface StatusChip {
+  text: string
+  tone: ChipTone
+  leadsToResult: boolean
+}
+
+/**
+ * Sums up a route state in a few words for the status chip.
+ *
+ * @param state What the summary shows.
+ * @param language The page language.
+ * @returns The chip, or `null` when there is nothing to say.
+ */
+export function statusChip(state: RouteState, language: Language): StatusChip | null {
+  const en = language === 'en'
+  const chip = (text: string, tone: ChipTone, leadsToResult = true): StatusChip => ({ text, tone, leadsToResult })
+  switch (state.kind) {
+    case 'empty':
+    case 'incomplete':
+      return null
+    case 'routing':
+      return chip(en ? 'Calculating route…' : 'Calculando la ruta…', 'neutral', false)
+    case 'no_label':
+      return chip(en ? 'Choose your label' : 'Elige tu etiqueta', 'warning', false)
+    case 'no_zones':
+      return chip(en ? 'Waiting for the zones' : 'Esperando las zonas', 'neutral', false)
+    case 'failed':
+      return chip(en ? 'Could not calculate' : 'No se pudo calcular', 'danger')
+    case 'checked': {
+      const { check } = state
+      if (check.stop) {
+        const distance = formatDistance(check.stop.km, language)
+        return chip(en ? `Forbidden stretch · stop after ${distance}` : `Tramo prohibido · para a los ${distance}`, 'danger')
+      }
+      if (check.startsInside) return chip(en ? 'Origin in a forbidden zone' : 'Origen en zona prohibida', 'danger')
+      if (state.review.length > 0) return chip(en ? 'Check zones' : 'Consultar zonas', 'warning')
+      return chip(en ? 'No forbidden zones' : 'Sin zonas prohibidas', 'success')
+    }
+  }
 }
 
 const PARKING_KINDS: Record<ParkingKind, Record<Language, string>> = {
@@ -261,9 +310,14 @@ function lineText(state: Exclude<RouteState, { kind: 'checked' | 'empty' }>, lan
  * Connects the summary.
  *
  * @param root Element that receives the summary.
+ * @param chip Button that shows the status chip.
  * @param actions What the buttons of the summary do.
  */
-export function createRouteSummary(root: HTMLElement, actions: RouteSummaryActions): RouteSummary {
+export function createRouteSummary(root: HTMLElement, chip: HTMLButtonElement, actions: RouteSummaryActions): RouteSummary {
+  const chipText = chip.querySelector('.route-status__text') as HTMLElement
+  chip.addEventListener('click', () => {
+    if (chip.getAttribute('aria-disabled') !== 'true') actions.showResult()
+  })
   let state: RouteState = { kind: 'empty' }
   let language: Language = 'es'
 
@@ -360,7 +414,18 @@ export function createRouteSummary(root: HTMLElement, actions: RouteSummaryActio
     return block
   }
 
+  const renderChip = (): void => {
+    const status = statusChip(state, language)
+    chip.hidden = status === null
+    if (!status) return
+    chipText.textContent = status.text
+    chip.dataset.tone = status.tone
+    chip.setAttribute('aria-disabled', String(!status.leadsToResult))
+    chip.title = status.leadsToResult ? (language === 'en' ? 'See the result' : 'Ver el resultado') : ''
+  }
+
   const render = (): void => {
+    renderChip()
     // A search started from the car park block keeps the focus in it when it is rebuilt.
     const parkingFocused = root.querySelector('.route-parking')?.contains(document.activeElement) ?? false
     renderState()

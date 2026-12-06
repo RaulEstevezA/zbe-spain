@@ -133,7 +133,16 @@
             <p class="route-end__status" id="route-destination-status" role="status"></p>
             <ul class="route-end__results" hidden></ul>
           </form>
-          <button type="button" class="button route-planner__clear" id="route-clear" hidden data-en="Clear route">Borrar ruta</button>
+          <div class="route-planner__actions">
+            <button type="button" class="button route-planner__clear" id="route-clear" hidden data-en="Clear route">Borrar ruta</button>
+            <!-- Sums up the result on narrow screens, where it is below the map; see route-summary.ts. -->
+            <button type="button" class="route-status" id="route-status" hidden>
+              <span class="route-status__text"></span>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M8 3v10m-4-4 4 4 4-4" />
+              </svg>
+            </button>
+          </div>
         </section>
 
         <!-- Result of the route: its own section so narrow screens can show it below the map. -->

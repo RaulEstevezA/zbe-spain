@@ -319,8 +319,71 @@
   font-size: var(--font-caption);
 }
 
-.route-planner__clear {
-  justify-self: start;
+.route-planner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+}
+
+.route-planner__actions:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+/* Status chip: only on narrow screens, where the result is below the map. */
+.route-status {
+  display: none;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 2rem;
+  padding: var(--space-4) var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--page-bg);
+  color: var(--btn-text);
+  font: inherit;
+  font-size: var(--font-label);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .route-status {
+    display: inline-flex;
+  }
+}
+
+.route-status svg {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.route-status[aria-disabled='true'] {
+  cursor: default;
+}
+
+.route-status[aria-disabled='true'] svg {
+  display: none;
+}
+
+.route-status[data-tone='success'] {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.route-status[data-tone='warning'] {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.route-status[data-tone='danger'] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .route-summary {

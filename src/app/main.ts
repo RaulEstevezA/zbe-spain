@@ -336,18 +336,26 @@ const routeLayer = createRouteLayer(baseMap.map)
 // One Nominatim client for addresses and car parks, so both share its one-per-second limit.
 const geocoder = createGeocoder()
 const routeForm = createRouteForm(document.getElementById('route-planner') as HTMLElement, geocoder, pointPicker, setEnd)
-const routeSummary = createRouteSummary(document.getElementById('route-summary') as HTMLElement, {
-  showStop: () => {
-    routeLayer.showStop()
-    revealMap()
+const routeSummary = createRouteSummary(
+  document.getElementById('route-summary') as HTMLElement,
+  document.getElementById('route-status') as HTMLButtonElement,
+  {
+    showStop: () => {
+      routeLayer.showStop()
+      revealMap()
+    },
+    showZone: (id) => selectZone(zones.find((zone) => zone.id === id) ?? null, true),
+    findParking: () => void findParking(),
+    showParking: (id) => {
+      routeLayer.showParking(id)
+      revealMap()
+    },
+    showResult: () => {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.querySelector('.route-result-section')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+    },
   },
-  showZone: (id) => selectZone(zones.find((zone) => zone.id === id) ?? null, true),
-  findParking: () => void findParking(),
-  showParking: (id) => {
-    routeLayer.showParking(id)
-    revealMap()
-  },
-})
+)
 const clearRoute = document.getElementById('route-clear') as HTMLButtonElement
 clearRoute.addEventListener('click', () => {
   routeForm.clear()
