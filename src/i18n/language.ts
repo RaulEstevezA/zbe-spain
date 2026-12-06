@@ -10,6 +10,12 @@
 /** Languages available in the demo. */
 export type Language = 'es' | 'en'
 
+/**
+ * Locale used to format dates and numbers in each language. English uses the British
+ * format ("1 January 2026"), closer to the Spanish order than the American one.
+ */
+export const LOCALES: Record<Language, string> = { es: 'es-ES', en: 'en-GB' }
+
 /** localStorage key shared with the rest of the website. Do not prefix it. */
 export const LANGUAGE_STORAGE_KEY = 'lang'
 

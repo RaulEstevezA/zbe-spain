@@ -4,7 +4,7 @@
  * A failure always says what happened and what to do, and shows the retry button.
  * The texts are rebuilt on every language change from the last state.
  */
-import type { Language } from '../i18n/language'
+import { LOCALES, type Language } from '../i18n/language'
 import type { ZoneLoadErrorKind } from '../zones/atlas-zbe-source'
 import type { ZoneDataset } from '../zones/zone'
 
@@ -51,8 +51,8 @@ function statusText(state: DataState, language: Language): string {
   if (state.kind === 'failed') return FAILURES[state.reason][language]
 
   const { zones, generatedAt, skipped } = state.data
-  const count = new Intl.NumberFormat(language).format(zones.length)
-  const date = generatedAt ? new Intl.DateTimeFormat(language, { dateStyle: 'long' }).format(new Date(generatedAt)) : null
+  const count = new Intl.NumberFormat(LOCALES[language]).format(zones.length)
+  const date = generatedAt ? new Intl.DateTimeFormat(LOCALES[language], { dateStyle: 'long' }).format(new Date(generatedAt)) : null
   const parts =
     language === 'en'
       ? [`${count} ${zones.length === 1 ? 'zone' : 'zones'}`, date ? `data from ${date}` : null]
