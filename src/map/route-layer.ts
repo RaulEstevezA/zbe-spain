@@ -1,0 +1,89 @@
+/**
+ * Draws a checked route: the stretches the visitor may drive in solid green, the
+ * stretches after a forbidden entry in dashed red, the origin, the destination and the
+ * last point before the zone. Colours come from CSS classes (map-page.css).
+ */
+import L from 'leaflet'
+import type { Position } from 'geojson'
+import type { RouteCheck } from '../routing/route-check'
+import type { LonLat } from '../routing/osrm-router'
+
+/** Texts of the marker tooltips. */
+export interface RouteLabels {
+  origin: string
+  destination: string
+  stop: string
+}
+
+/** Controls returned by {@link createRouteLayer}. */
+export interface RouteLayer {
+  /** Shows the origin and destination markers that are set; `null` hides one. */
+  setPoints(origin: LonLat | null, destination: LonLat | null, labels: RouteLabels): void
+  /** Draws a checked route, or removes it with `null`. */
+  setRoute(check: RouteCheck | null, labels: RouteLabels): void
+  /** Moves the map to show the whole route and its points. */
+  showAll(): void
+  /** Centres the map on the stop point, if there is one. */
+  showStop(): void
+}
+
+/** Leaflet uses `[latitude, longitude]`; GeoJSON and OSRM use `[longitude, latitude]`. */
+const toLatLng = ([lon, lat]: Position): L.LatLngTuple => [lat ?? 0, lon ?? 0]
+
+/**
+ * Adds the route layers to the map.
+ *
+ * @param map The Leaflet map.
+ */
+export function createRouteLayer(map: L.Map): RouteLayer {
+  // Own pane between the zones (overlay pane, 400) and Leaflet's markers (600), so the
+  // route stays above zones however late they load.
+  const pane = map.createPane('route')
+  pane.style.zIndex = '450'
+  const lines = L.layerGroup().addTo(map)
+  const markers = L.layerGroup().addTo(map)
+  let origin: L.CircleMarker | null = null
+  let destination: L.CircleMarker | null = null
+  let stop: L.CircleMarker | null = null
+
+  const marker = (point: Position, className: string, label: string, radius: number): L.CircleMarker =>
+    L.circleMarker(toLatLng(point), { pane: 'route', radius, weight: 3, className, interactive: true })
+      .bindTooltip(label, { direction: 'top', offset: [0, -radius] })
+      .addTo(markers)
+
+  return {
+    setPoints(from, to, labels) {
+      origin?.remove()
+      destination?.remove()
+      origin = from ? marker(from, 'route-point route-point--origin', labels.origin, 7) : null
+      destination = to ? marker(to, 'route-point route-point--destination', labels.destination, 7) : null
+    },
+    setRoute(check, labels) {
+      lines.clearLayers()
+      stop?.remove()
+      stop = null
+      if (!check) return
+      for (const stretch of check.stretches) {
+        // A wide dark casing under each line keeps it readable over the map and the zones.
+        const latLngs = stretch.line.coordinates.map(toLatLng)
+        L.polyline(latLngs, { pane: 'route', className: 'route-casing', weight: 9, interactive: false }).addTo(lines)
+        L.polyline(latLngs, { pane: 'route', className: `route-line route-line--${stretch.kind}`, weight: 5, interactive: false }).addTo(
+          lines,
+        )
+      }
+      if (check.stop) {
+        stop = marker(check.stop.point, 'route-point route-point--stop', labels.stop, 9)
+        stop.bringToFront()
+      }
+    },
+    showAll() {
+      const bounds = L.latLngBounds([])
+      lines.eachLayer((layer) => bounds.extend((layer as L.Polyline).getBounds()))
+      markers.eachLayer((layer) => bounds.extend((layer as L.CircleMarker).getLatLng()))
+      if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 })
+    },
+    showStop() {
+      if (stop) map.setView(stop.getLatLng(), Math.max(map.getZoom(), 16))
+    },
+  }
+}
