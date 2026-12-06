@@ -3,11 +3,139 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Mapa de las Zonas de Bajas Emisiones de España con sus reglas actuales y comprobación de rutas en coche."
+    />
     <title>ZBE Spain</title>
+    <script>
+      /*
+       * Hides <main> before the first paint when the page will be shown in English, so the
+       * Spanish text of the HTML does not flash before it is translated. Same order as the
+       * language module (src/i18n/language.ts): stored `lang`, browser language, English.
+       * The language switcher removes the class once the translation is applied, and
+       * fade-in.css shows the content anyway after 1.5s if that never happens.
+       */
+      try {
+        var lang = localStorage.getItem('lang')
+        if (lang !== 'en' && lang !== 'es') lang = (navigator.language || '').slice(0, 2).toLowerCase()
+        if (lang !== 'es') document.documentElement.classList.add('i18n-pending')
+      } catch (error) {
+        // Storage is blocked: the page is shown without hiding, which is always safe.
+      }
+    </script>
   </head>
-  <body>
-    <!-- Start menu: presents the demo and opens the map. Its content is added in a later step. -->
-    <main></main>
+  <body class="menu">
+    <!-- Start menu. It makes no external requests: the map loads the data when it opens. -->
+    <header class="site-header">
+      <a class="site-header__name" href="https://raulesteveza.github.io/">Raúl Estévez</a>
+      <div class="language-switch" role="group" aria-label="Idioma">
+        <button type="button" lang="en" aria-pressed="false">EN</button>
+        <button type="button" lang="es" aria-pressed="true">ES</button>
+      </div>
+    </header>
+
+    <main class="menu__main">
+      <section class="menu__hero" aria-labelledby="menu-title">
+        <h1 id="menu-title" class="menu__title">
+          <svg
+            class="menu__icon"
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.25"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 5h14l5 9-5 13H9L4 14z" stroke-dasharray="3 3.2" />
+            <path d="M16 10v12m-4-4 4 4 4-4" />
+          </svg>
+          <span>ZBE Spain</span>
+        </h1>
+        <p class="menu__tagline" data-en="Spain's Low Emission Zones">Zonas de Bajas Emisiones de España</p>
+        <p
+          class="menu__lead"
+          data-en="Explore Spain's low emission zones and their current rules, and check whether a car route enters any of them. If it does, you will see how far you can drive before the boundary, so you can look for a place to leave the car."
+        >
+          Consulta las zonas de bajas emisiones de España con sus reglas actuales y comprueba si una ruta en coche entra en alguna. Si
+          entra, verás hasta dónde puedes llegar antes del límite, para buscar dónde dejar el vehículo.
+        </p>
+      </section>
+
+      <section class="menu__section" aria-labelledby="label-title">
+        <h2 id="label-title" data-en="Your environmental label">Tu etiqueta ambiental</h2>
+        <p
+          class="menu__intro"
+          data-en="Routes are only cut at the zones that restrict your label today. You can also change it from the map."
+        >
+          La ruta solo se corta en las zonas que hoy restringen tu etiqueta. Puedes cambiarla también desde el mapa.
+        </p>
+        <fieldset class="label-picker">
+          <legend class="visually-hidden" data-en="DGT environmental label">Etiqueta ambiental de la DGT</legend>
+          <div class="label-picker__options" id="label-options"></div>
+        </fieldset>
+      </section>
+
+      <div class="menu__cta">
+        <a class="button button--primary menu__open" href="./map.html" aria-describedby="label-status">
+          <span data-en="Open map">Abrir mapa</span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 8h10M9 4l4 4-4 4" />
+          </svg>
+        </a>
+        <p class="menu__status" id="label-status" role="status"></p>
+      </div>
+
+      <aside class="menu__note" aria-labelledby="note-title">
+        <h2 id="note-title" data-en="About this demo">Sobre esta demo</h2>
+        <ul>
+          <li data-en="Independent demo, unaffiliated with the DGT or any city council.">
+            Demo independiente, sin relación con la DGT ni con los ayuntamientos.
+          </li>
+          <li
+            data-en="Zones are read from Atlas ZBE every time the map opens, so new zones and boundary changes appear without updating the demo."
+          >
+            Las zonas se leen de Atlas ZBE cada vez que se abre el mapa, así que las nuevas zonas y los cambios de perímetro aparecen sin
+            actualizar la demo.
+          </li>
+          <li
+            data-en="A route is not a guarantee of legal access, and the point before a zone is not necessarily a place where you may stop or park. Always check each city's official rules."
+          >
+            La ruta no garantiza el acceso legal, y el punto anterior a una zona no es necesariamente un lugar donde se pueda parar o
+            aparcar. Consulta siempre la normativa oficial de cada municipio.
+          </li>
+          <li data-en="Your label is remembered in this browser. Addresses and routes are not saved.">
+            Tu etiqueta se recuerda en este navegador. Las direcciones y las rutas no se guardan.
+          </li>
+        </ul>
+      </aside>
+
+      <nav class="actions menu__links" aria-label="Enlaces del proyecto" data-en-label="Project links">
+        <a class="button" href="https://github.com/RaulEstevezA/zbe-spain" target="_blank" rel="noopener" data-en="Source code"
+          >Código fuente</a
+        >
+        <a class="button" href="https://raulesteveza.github.io/demos" data-en="All demos">Todas las demos</a>
+      </nav>
+
+      <p class="menu__sources">
+        <span data-en="Zones from">Zonas de</span> <a href="https://atlaszbe.es" target="_blank" rel="noopener">Atlas ZBE</a> (<a
+          href="https://opendatacommons.org/licenses/odbl/1-0/"
+          target="_blank"
+          rel="noopener"
+          >ODbL 1.0</a
+        >), <span data-en="which includes data from the DGT and city councils">que incluye datos de la DGT y de ayuntamientos</span> ·
+        <span data-en="Map ©">Mapa ©</span>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-en="OpenStreetMap contributors"
+          >colaboradores de OpenStreetMap</a
+        >
+        · <span data-en="Routes by">Rutas de</span> <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> ·
+        <span data-en="Search by">Búsqueda de</span>
+        <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> ·
+        <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>
+      </p>
+    </main>
+
     <script type="module" src="./src/menu/main.ts"></script>
   </body>
 </html>

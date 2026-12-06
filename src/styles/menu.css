@@ -1,0 +1,218 @@
+/*
+ * Start menu (index.html): one readable column with the presentation, the label picker,
+ * a single primary action, the demo note and the data attributions.
+ * Same width and side padding as the site header, so both stay aligned.
+ */
+
+.menu__main {
+  display: grid;
+  gap: var(--gap-section);
+  width: 100%;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-40) 2rem var(--space-64);
+}
+
+/* ---------- Presentation ---------- */
+
+.menu__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  font-size: var(--font-h1);
+  line-height: var(--leading-tight);
+}
+
+.menu__icon {
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  color: var(--accent);
+}
+
+.menu__tagline {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: var(--font-subtitle);
+}
+
+.menu__lead {
+  max-width: var(--prose-width);
+  margin-top: var(--space-16);
+  color: var(--muted);
+  line-height: var(--leading-prose);
+}
+
+/* ---------- Sections ---------- */
+
+.menu__section h2,
+.menu__note h2 {
+  font-size: var(--font-h3);
+}
+
+.menu__intro {
+  max-width: var(--prose-width);
+  margin: var(--space-4) 0 var(--space-16);
+  color: var(--muted);
+}
+
+/* ---------- Label picker ----------
+   The whole card is the radio's label, so it is one large target. */
+
+.label-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.label-picker__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-12);
+}
+
+/* Badge on top and texts below, so five cards fit in one row on desktop. */
+.label-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.label-card:hover {
+  border-color: var(--muted);
+}
+
+.label-card:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.label-card:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The native radio stays in the accessibility tree; the card border shows the state. */
+.label-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.label-card__code {
+  display: grid;
+  place-items: center;
+  justify-self: start;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 var(--space-6);
+  border: var(--border-line);
+  border-radius: var(--radius-pill);
+  background: var(--page-bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--font-small);
+  font-weight: var(--weight-bold);
+}
+
+.label-card:has(input:checked) .label-card__code {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.label-card__body {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.label-card__name {
+  color: var(--text);
+  font-size: var(--font-small);
+}
+
+.label-card__vehicles {
+  color: var(--muted);
+  font-size: var(--font-label);
+}
+
+/* ---------- Main action ---------- */
+
+.menu__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-16);
+}
+
+.menu__open {
+  padding: 0.65rem 1.4rem;
+  font-size: var(--font-body);
+}
+
+.menu__status {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+/* ---------- Demo note ---------- */
+
+.menu__note {
+  max-width: 720px;
+  padding: var(--card-padding);
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.menu__note ul {
+  display: grid;
+  gap: var(--space-6);
+  margin: var(--space-12) 0 0;
+  padding-left: 1.2rem;
+  color: var(--btn-text);
+  font-size: var(--font-small);
+  line-height: var(--leading-prose);
+}
+
+/* ---------- Attributions ---------- */
+
+.menu__sources {
+  padding-top: var(--space-24);
+  border-top: var(--border-line);
+  color: var(--muted);
+  font-size: var(--font-label);
+}
+
+@media (max-width: 768px) {
+  .menu__main {
+    padding: var(--space-24) 1rem var(--space-40);
+  }
+
+  .menu__title {
+    font-size: var(--font-h1-md);
+  }
+}
+
+@media (max-width: 480px) {
+  .menu__title {
+    font-size: var(--font-h1-sm);
+  }
+
+  /* One card per row: the badge goes back to the left so the list stays short. */
+  .label-picker__options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .label-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+}
