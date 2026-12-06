@@ -217,10 +217,16 @@ export function formatDuration(minutes: number): string {
 type Fact = [term: string, value: string]
 
 /** Texts of a checked route, ready to be shown. */
-interface CheckedTexts {
-  outcome: 'clear' | 'cut'
+/** A result box: red when the route is cut, amber for conditions, green when clear. */
+interface ResultBox {
+  outcome: 'clear' | 'cut' | 'review'
   title: string
   paragraphs: string[]
+}
+
+/** Texts of a checked route, ready to be shown. */
+interface CheckedTexts {
+  boxes: ResultBox[]
   facts: Fact[]
   /** The disclaimer about the stop point, when there is one. */
   caution: string | null
@@ -252,37 +258,75 @@ function corridorText(check: RouteCheck, zoneName: (id: string) => string, langu
     : `${distance} de la ruta van por vías excluidas de ${list}, como autovías: atraviesan la zona, pero se puede circular por ellas. Se muestran en verde con una línea clara.`
 }
 
-function checkedTexts(route: Route, check: RouteCheck, zoneName: (id: string) => string, language: Language): CheckedTexts {
+/**
+ * Builds the texts of a checked route, in the order of the journey: a box for the origin
+ * when it is inside a zone, then a box for the rest of the route.
+ */
+function checkedTexts(state: Extract<RouteState, { kind: 'checked' }>, language: Language): CheckedTexts {
+  const { route, check, zoneName, review } = state
   const en = language === 'en'
   const distance = (km: number): string => formatDistance(km, language)
   const total: Fact = [en ? 'Whole route' : 'Ruta completa', `${distance(check.totalKm)} · ${formatDuration(route.durationMinutes)}`]
-  const paragraphs: string[] = []
+  const boxes: ResultBox[] = []
 
+  // The origin: inside a forbidden zone, or inside a zone to review.
+  const reviewAtOrigin = review.filter((zone) => zone.place === 'origin')
   if (check.startsInside) {
     const zone = zoneName(check.startsInside.zoneId)
     const exitKm = check.startsInside.exitKm
-    paragraphs.push(
-      exitKm >= check.totalKm - SAME_KM
+    const whole = exitKm >= check.totalKm - SAME_KM
+    boxes.push({
+      outcome: 'cut',
+      title: whole
         ? en
-          ? `The whole route is inside ${zone}, which restricts your label now.`
-          : `Toda la ruta está dentro de ${zone}, que ahora restringe tu etiqueta.`
+          ? 'The whole route is inside a forbidden zone'
+          : 'Toda la ruta está dentro de una zona prohibida'
         : en
-          ? `The origin is inside ${zone}, which restricts your label now. The route leaves the zones of that city after ${distance(exitKm)}; the stretches inside them are marked in red.`
-          : `El origen está dentro de ${zone}, que ahora restringe tu etiqueta. La ruta sale de las zonas de esa ciudad a los ${distance(exitKm)}; los tramos dentro de ellas se marcan en rojo.`,
-    )
+          ? 'You set off from a forbidden zone'
+          : 'Sales de una zona prohibida',
+      paragraphs: [
+        whole
+          ? en
+            ? `The whole route is inside ${zone}, which restricts your label now.`
+            : `Toda la ruta está dentro de ${zone}, que ahora restringe tu etiqueta.`
+          : en
+            ? `The origin is inside ${zone}, which restricts your label now. The route leaves the zones of that city after ${distance(exitKm)}; the stretches inside them are marked in red.`
+            : `El origen está dentro de ${zone}, que ahora restringe tu etiqueta. La ruta sale de las zonas de esa ciudad a los ${distance(exitKm)}; los tramos dentro de ellas se marcan en rojo.`,
+        ...reviewTexts(reviewAtOrigin, language),
+      ],
+    })
+  } else if (reviewAtOrigin.length > 0) {
+    boxes.push({
+      outcome: 'review',
+      title: en ? 'The origin has conditions' : 'El origen tiene condiciones',
+      paragraphs: reviewTexts(reviewAtOrigin, language),
+    })
   }
+
+  // The rest of the route: the corridors and the zones to review on the way and at the end.
+  const corridors = corridorText(check, zoneName, language)
+  const onTheWay = [
+    ...(corridors ? [corridors] : []),
+    ...reviewTexts(
+      review.filter((zone) => zone.place !== 'origin'),
+      language,
+    ),
+  ]
 
   if (check.entry && check.stop) {
     const zone = zoneName(check.entry.zoneId)
-    paragraphs.push(
-      en
-        ? `The route enters ${zone}, which restricts your label now. The stretches inside forbidden zones are marked in red, and the point shows where to stop before the boundary.`
-        : `La ruta entra en ${zone}, que ahora restringe tu etiqueta. Los tramos dentro de zonas prohibidas se marcan en rojo, y el punto indica dónde parar antes del límite.`,
-    )
-    return {
+    boxes.push({
       outcome: 'cut',
       title: en ? `Stop before ${zone}` : `Para antes de ${zone}`,
-      paragraphs,
+      paragraphs: [
+        en
+          ? `The route enters ${zone}, which restricts your label now. The stretches inside forbidden zones are marked in red, and the point shows where to stop before the boundary.`
+          : `La ruta entra en ${zone}, que ahora restringe tu etiqueta. Los tramos dentro de zonas prohibidas se marcan en rojo, y el punto indica dónde parar antes del límite.`,
+        ...onTheWay,
+      ],
+    })
+    return {
+      boxes,
       facts: [
         [en ? 'Up to the point before the zone' : 'Hasta el punto antes de la zona', distance(check.stop.km)],
         [en ? 'From there to the destination' : 'Desde ahí hasta el destino', distance(check.totalKm - check.stop.km)],
@@ -295,26 +339,22 @@ function checkedTexts(route: Route, check: RouteCheck, zoneName: (id: string) =>
   }
 
   if (check.startsInside) {
-    return {
-      outcome: 'cut',
-      title: en ? 'The origin is inside a zone' : 'El origen está dentro de una zona',
-      paragraphs,
-      facts: [total],
-      caution: null,
-    }
+    // No other zone after the origin: what is on the way goes in the origin box.
+    boxes[0]?.paragraphs.push(...onTheWay)
+    return { boxes, facts: [total], caution: null }
   }
 
-  return {
+  boxes.push({
     outcome: 'clear',
     title: en ? 'No forbidden zone on the way' : 'Sin zonas prohibidas en el camino',
     paragraphs: [
       en
         ? 'The route does not enter any zone that forbids your label now, according to the Atlas ZBE data.'
         : 'La ruta no entra en ninguna zona que ahora prohíba tu etiqueta, según los datos de Atlas ZBE.',
+      ...onTheWay,
     ],
-    facts: [total],
-    caution: null,
-  }
+  })
+  return { boxes, facts: [total], caution: null }
 }
 
 /** Texts of the states without a result: a single line. */
@@ -465,22 +505,16 @@ export function createRouteSummary(root: HTMLElement, chip: HTMLButtonElement, a
     if (state.kind === 'empty') return root.replaceChildren()
     if (state.kind !== 'checked') return root.replaceChildren(element('p', 'route-summary__line', lineText(state, language)))
 
-    const texts = checkedTexts(state.route, state.check, state.zoneName, language)
-    const corridors = corridorText(state.check, state.zoneName, language)
-    // In the order of the journey: the origin first, then the route, then what is on the way and at the end.
-    const atOrigin = state.review.filter((zone) => zone.place === 'origin')
-    const paragraphs = [
-      ...reviewTexts(atOrigin, language),
-      ...texts.paragraphs,
-      ...(corridors ? [corridors] : []),
-      ...reviewTexts(
-        state.review.filter((zone) => zone.place !== 'origin'),
-        language,
-      ),
-    ]
-    const result = element('div', 'route-result')
-    result.dataset.outcome = texts.outcome
-    result.append(element('p', 'route-result__title', texts.title), ...paragraphs.map((text) => element('p', 'route-result__text', text)))
+    const texts = checkedTexts(state, language)
+    const boxes = texts.boxes.map((box) => {
+      const result = element('div', 'route-result')
+      result.dataset.outcome = box.outcome
+      result.append(
+        element('p', 'route-result__title', box.title),
+        ...box.paragraphs.map((text) => element('p', 'route-result__text', text)),
+      )
+      return result
+    })
 
     const facts = element('dl', 'route-facts')
     for (const [term, value] of texts.facts) {
@@ -489,7 +523,7 @@ export function createRouteSummary(root: HTMLElement, chip: HTMLButtonElement, a
       facts.append(row)
     }
 
-    const parts: HTMLElement[] = [result, routeLegend(state.check), facts]
+    const parts: HTMLElement[] = [...boxes, routeLegend(state.check), facts]
     if (state.check.stop) {
       const show = element(
         'button',

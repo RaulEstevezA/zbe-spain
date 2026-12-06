@@ -423,6 +423,10 @@
   border-color: var(--danger);
 }
 
+.route-result[data-outcome='review'] {
+  border-color: var(--warning);
+}
+
 .route-result__title {
   color: var(--text);
   font-weight: var(--weight-bold);
