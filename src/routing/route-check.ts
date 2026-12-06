@@ -143,3 +143,21 @@ export function checkRoute(coordinates: Position[], zones: readonly ForbiddenZon
     stop: stopKm === null ? null : { km: stopKm, point: along(feature(route), stopKm).geometry.coordinates },
   }
 }
+
+/**
+ * Lists the zones a route passes through, in no particular order. Used for the zones that
+ * do not cut the route but that the visitor should review, such as those with conditions.
+ *
+ * @param coordinates The route as `[longitude, latitude]` positions, at least two.
+ * @param zones Zones to look for.
+ * @returns The ids of the zones the route crosses, starts in or runs inside.
+ */
+export function zonesCrossed(coordinates: Position[], zones: readonly ForbiddenZone[]): string[] {
+  const route = lineString(coordinates)
+  const routeBox = bbox(route)
+  const start = coordinates[0] ?? [0, 0]
+  return zones
+    .filter((zone) => boxesOverlap(routeBox, bbox(zone.geometry)))
+    .filter((zone) => booleanPointInPolygon(start, zone.geometry) || lineIntersect(route, feature(zone.geometry)).features.length > 0)
+    .map((zone) => zone.id)
+}

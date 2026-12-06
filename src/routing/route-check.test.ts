@@ -4,7 +4,7 @@
  */
 import type { MultiPolygon, Position } from 'geojson'
 import { describe, expect, it } from 'vitest'
-import { checkRoute, STOP_BEFORE_KM, type ForbiddenZone } from './route-check'
+import { checkRoute, STOP_BEFORE_KM, zonesCrossed, type ForbiddenZone } from './route-check'
 
 const KM_PER_DEGREE = 111.195
 
@@ -106,5 +106,18 @@ describe('checkRoute', () => {
     expect(result.outcome).toBe('clear')
     const leaving = checkRoute(route(1.5, 3), [square('a', 1, 2, [hole])])
     expect(leaving.entry?.km).toBeCloseTo(KM_PER_DEGREE * 0.1, 0)
+  })
+})
+
+describe('zonesCrossed', () => {
+  const zones = [square('a', 1, 2), square('b', 3, 4), square('c', 5, 6)]
+
+  it('finds the zones the route enters, starts in or runs inside', () => {
+    expect(zonesCrossed(route(0, 3.5), zones)).toEqual(['a', 'b'])
+    expect(zonesCrossed(route(5.2, 5.8), zones)).toEqual(['c'])
+  })
+
+  it('finds nothing when the route stays out of every zone', () => {
+    expect(zonesCrossed(route(2.2, 2.8), zones)).toEqual([])
   })
 })
