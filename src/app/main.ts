@@ -194,6 +194,18 @@ function setParking(next: ParkingState): void {
   showCheckedRoute()
 }
 
+/**
+ * Scrolls the page to the map when it is not fully in view, as on narrow screens, where
+ * the panel is above the map: a button that moves the map then also shows it.
+ */
+function revealMap(): void {
+  const shell = document.querySelector('.map-shell') as HTMLElement
+  const { top, bottom } = shell.getBoundingClientRect()
+  if (top >= 0 && bottom <= window.innerHeight) return
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  shell.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' })
+}
+
 /** Tooltip of a car park on the map. */
 function parkingLabel(option: ParkingOption): string {
   return parkingName(option, language)
@@ -325,10 +337,16 @@ const routeLayer = createRouteLayer(baseMap.map)
 const geocoder = createGeocoder()
 const routeForm = createRouteForm(document.getElementById('route-planner') as HTMLElement, geocoder, pointPicker, setEnd)
 const routeSummary = createRouteSummary(document.getElementById('route-summary') as HTMLElement, {
-  showStop: () => routeLayer.showStop(),
+  showStop: () => {
+    routeLayer.showStop()
+    revealMap()
+  },
   showZone: (id) => selectZone(zones.find((zone) => zone.id === id) ?? null, true),
   findParking: () => void findParking(),
-  showParking: (id) => routeLayer.showParking(id),
+  showParking: (id) => {
+    routeLayer.showParking(id)
+    revealMap()
+  },
 })
 const clearRoute = document.getElementById('route-clear') as HTMLButtonElement
 clearRoute.addEventListener('click', () => {
