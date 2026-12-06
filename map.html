@@ -3,11 +3,76 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Mapa de las Zonas de Bajas Emisiones de España según tu etiqueta ambiental." />
     <title>Mapa | ZBE Spain</title>
+    <script>
+      /*
+       * Hides <main> before the first paint when the page will be shown in English, so the
+       * Spanish text of the HTML does not flash before it is translated. Same order as the
+       * language module (src/i18n/language.ts): stored `lang`, browser language, English.
+       * The language switcher removes the class once the translation is applied, and
+       * fade-in.css shows the content anyway after 1.5s if that never happens.
+       */
+      try {
+        var lang = localStorage.getItem('lang')
+        if (lang !== 'en' && lang !== 'es') lang = (navigator.language || '').slice(0, 2).toLowerCase()
+        if (lang !== 'es') document.documentElement.classList.add('i18n-pending')
+      } catch (error) {
+        // Storage is blocked: the page is shown without hiding, which is always safe.
+      }
+    </script>
   </head>
-  <body>
-    <!-- Map application: low emission zones and route checking. Its content is added in a later step. -->
-    <main></main>
+  <body class="map-page">
+    <!-- Compact header so the map keeps most of the screen. -->
+    <header class="app-header">
+      <a class="app-header__brand" href="./index.html">
+        <svg
+          class="app-header__icon"
+          viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9 5h14l5 9-5 13H9L4 14z" stroke-dasharray="3 3.2" />
+          <path d="M16 10v12m-4-4 4 4 4-4" />
+        </svg>
+        <span>ZBE Spain</span>
+      </a>
+      <div class="app-header__actions">
+        <a class="button app-header__back" href="./index.html">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M13 8H3m4-4L3 8l4 4" />
+          </svg>
+          <span data-en="Menu">Menú</span>
+        </a>
+        <div class="language-switch" role="group" aria-label="Idioma">
+          <button type="button" lang="en" aria-pressed="false">EN</button>
+          <button type="button" lang="es" aria-pressed="true">ES</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="side-panel" aria-label="Panel de control" data-en-label="Control panel">
+        <section class="panel-section" aria-labelledby="panel-label-title">
+          <h2 id="panel-label-title" class="panel-section__title" data-en="Your label">Tu etiqueta</h2>
+          <fieldset class="label-picker label-picker--compact">
+            <legend class="visually-hidden" data-en="DGT environmental label">Etiqueta ambiental de la DGT</legend>
+            <div class="label-picker__options" id="label-options"></div>
+          </fieldset>
+          <p class="panel-section__hint" id="label-hint" role="status"></p>
+        </section>
+      </aside>
+
+      <section class="map-shell" aria-label="Mapa" data-en-label="Map">
+        <div id="map" class="map" role="region" aria-label="Mapa interactivo de España" data-en-label="Interactive map of Spain"></div>
+        <noscript><p class="map-shell__noscript">Activa JavaScript para ver el mapa interactivo.</p></noscript>
+      </section>
+    </main>
+
     <script type="module" src="./src/app/main.ts"></script>
     <!-- Cloudflare Web Analytics -->
     <script
