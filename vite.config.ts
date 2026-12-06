@@ -7,7 +7,7 @@
  * The relative base lets the build run from any folder, such as the
  * demos/ZBE_Spain/ path of the personal website or a local preview.
  */
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   base: './',
@@ -19,4 +19,4 @@ export default defineConfig({
       },
     },
   },
-});
+})
