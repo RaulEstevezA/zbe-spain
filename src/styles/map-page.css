@@ -91,6 +91,17 @@
   border-top: var(--border-line);
 }
 
+/* On wide screens the result continues the route section, without a dividing line. */
+.panel-section.route-result-section {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Hidden while there is no route, so it leaves no empty block. */
+.route-result-section:has(.route-summary:empty) {
+  display: none;
+}
+
 .panel-section__title {
   font-size: var(--font-label);
   font-weight: var(--weight-semibold);
@@ -186,13 +197,14 @@
   }
 
   /* The panel stops being a box so its sections can sit around the map: the label and
-     the route first, then the map, then the zone details, the zones and the sources. */
+     the route fields first, then the map, the route result, the zone details, the zones
+     and the sources. */
   .side-panel {
     display: contents;
   }
 
   .panel-section {
-    order: 2;
+    order: 3;
     padding: var(--space-24) var(--space-20);
     background: var(--surface);
   }
@@ -208,6 +220,15 @@
   .map-shell {
     order: 1;
     border-block: var(--border-line);
+  }
+
+  .route-result-section {
+    order: 2;
+  }
+
+  /* Under the map the result needs no line of its own: the map already separates it. */
+  .panel-section.route-result-section {
+    padding-top: var(--space-24);
   }
 }
 

@@ -56,8 +56,8 @@
     </header>
 
     <main class="workspace">
-      <!-- On narrow screens the label and route sections (panel-section--lead) go above the
-           map and the rest below it; see map-page.css. -->
+      <!-- On narrow screens the label and the route fields (panel-section--lead) go above the
+           map, and the route result and the rest below it; see map-page.css. -->
       <aside class="side-panel" aria-label="Panel de control" data-en-label="Control panel">
         <section class="panel-section panel-section--lead" aria-labelledby="panel-label-title">
           <h2 id="panel-label-title" class="panel-section__title" data-en="Your label">Tu etiqueta</h2>
@@ -134,6 +134,10 @@
             <ul class="route-end__results" hidden></ul>
           </form>
           <button type="button" class="button route-planner__clear" id="route-clear" hidden data-en="Clear route">Borrar ruta</button>
+        </section>
+
+        <!-- Result of the route: its own section so narrow screens can show it below the map. -->
+        <section class="panel-section route-result-section" aria-label="Resultado de la ruta" data-en-label="Route result">
           <div class="route-summary" id="route-summary" aria-live="polite"></div>
         </section>
 
