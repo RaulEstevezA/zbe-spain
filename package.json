@@ -26,6 +26,14 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@turf/along": "^7.5.1",
+    "@turf/bbox": "^7.5.1",
+    "@turf/boolean-point-in-polygon": "^7.5.1",
+    "@turf/helpers": "^7.5.1",
+    "@turf/length": "^7.5.1",
+    "@turf/line-intersect": "^7.5.1",
+    "@turf/line-slice-along": "^7.5.1",
+    "@turf/nearest-point-on-line": "^7.5.1",
     "leaflet": "^1.9.4"
   }
 }
