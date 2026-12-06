@@ -1,0 +1,123 @@
+# Builds the demo and publishes it inside the personal website:
+# https://raulesteveza.github.io/demos/ZBE_Spain/
+#
+# It is published in RaulEstevezA/RaulEstevezA.github.io, which GitHub Pages
+# serves when it receives the push:
+#   demos/ZBE_Spain/   ← dist (the built menu and map)
+#
+# It needs a token with write access (Contents: Read and write) to
+# RaulEstevezA.github.io, stored in this repository as the Actions secret
+# PORTFOLIO_DEPLOY_TOKEN.
+
+name: Deploy demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'map.html'
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - '.github/workflows/deploy-demo.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '22'
+  SITE_REPOSITORY: RaulEstevezA/RaulEstevezA.github.io
+  DEMO_PATH: demos/ZBE_Spain
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deployment token
+        env:
+          PORTFOLIO_DEPLOY_TOKEN: ${{ secrets.PORTFOLIO_DEPLOY_TOKEN }}
+        run: |
+          if [[ -z "$PORTFOLIO_DEPLOY_TOKEN" ]]; then
+            echo "::error::Add PORTFOLIO_DEPLOY_TOKEN under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+
+      - name: Check out demo
+        uses: actions/checkout@v7
+        with:
+          path: source
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+
+      - name: Install dependencies
+        working-directory: source
+        run: npm ci
+
+      # Types, lint, formatting and tests: if any fails, nothing is published.
+      - name: Check
+        working-directory: source
+        run: npm run check
+
+      - name: Build
+        working-directory: source
+        run: npm run build
+
+      - name: Verify built pages
+        working-directory: source/dist
+        run: |
+          for page in index.html map.html; do
+            test -s "$page"
+            count="$(grep -oF 'static.cloudflareinsights.com/beacon.min.js' "$page" | wc -l)"
+            if [[ "$count" != 1 ]]; then
+              echo "::error file=$page::Expected exactly one Cloudflare Web Analytics beacon."
+              exit 1
+            fi
+          done
+
+      - name: Check out portfolio
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.SITE_REPOSITORY }}
+          ref: main
+          token: ${{ secrets.PORTFOLIO_DEPLOY_TOKEN }}
+          path: site
+
+      - name: Copy built files
+        run: |
+          mkdir -p "site/$DEMO_PATH"
+          rsync -a --delete source/dist/ "site/$DEMO_PATH/"
+
+      - name: Publish changes
+        working-directory: site
+        run: |
+          git add -- "$DEMO_PATH"
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "deploy: update $DEMO_PATH from $GITHUB_REPOSITORY@${GITHUB_SHA:0:7}"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            if [[ "$attempt" != 3 ]]; then
+              git pull --rebase origin main
+            fi
+          done
+          exit 1
