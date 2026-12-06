@@ -1,26 +1,46 @@
 /*
- * Start menu (index.html): one readable column with the presentation, the label picker,
- * a single primary action, the demo note and the data attributions.
- * Same width and side padding as the site header, so both stay aligned.
+ * Start menu (index.html).
+ *
+ * Wide layout: the presentation and an illustration of a route check side by side, the
+ * label picker in one row, and the demo note next to the project links. Below 1100px
+ * every block becomes a single column. The site header takes the same width as the
+ * content so both stay aligned.
  */
+
+.menu {
+  --menu-width: var(--content-width-tool);
+  --menu-padding: 2rem;
+}
+
+.menu .site-header {
+  max-width: var(--menu-width);
+}
 
 .menu__main {
   display: grid;
-  gap: var(--gap-section);
+  gap: var(--space-64);
   width: 100%;
-  max-width: var(--content-width);
+  max-width: var(--menu-width);
   margin: 0 auto;
-  padding: var(--space-40) 2rem var(--space-64);
+  padding: var(--space-40) var(--menu-padding) var(--space-64);
 }
 
 /* ---------- Presentation ---------- */
+
+.menu__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-64);
+}
 
 .menu__title {
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  font-size: var(--font-h1);
+  font-size: clamp(var(--font-h1-md), 1.2rem + 2.6vw, 3.5rem);
   line-height: var(--leading-tight);
+  letter-spacing: -0.02em;
 }
 
 .menu__icon {
@@ -31,33 +51,163 @@
 }
 
 .menu__tagline {
-  margin-top: var(--space-4);
+  margin-top: var(--space-6);
   color: var(--muted);
-  font-size: var(--font-subtitle);
+  font-size: var(--font-h2);
 }
 
 .menu__lead {
-  max-width: var(--prose-width);
-  margin-top: var(--space-16);
+  max-width: 560px;
+  margin-top: var(--space-20);
   color: var(--muted);
+  font-size: var(--font-title-sm);
   line-height: var(--leading-prose);
 }
 
-/* ---------- Sections ---------- */
-
-.menu__section h2,
-.menu__note h2 {
-  font-size: var(--font-h3);
+.menu__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-16);
+  margin-top: var(--space-32);
 }
 
-.menu__intro {
-  max-width: var(--prose-width);
-  margin: var(--space-4) 0 var(--space-16);
+.menu__open {
+  padding: 0.7rem 1.5rem;
+  font-size: var(--font-body);
+}
+
+.menu__status {
+  flex: 1 1 220px;
   color: var(--muted);
+  font-size: var(--font-small);
+}
+
+/* ---------- Route illustration ----------
+   A schematic drawing that explains the colours the map uses. All colours are tokens. */
+
+.route-preview {
+  margin: 0;
+  padding: var(--space-20);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--window-shadow);
+}
+
+.route-preview__drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  background: var(--page-bg);
+}
+
+.route-preview__streets path {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 6;
+  opacity: 0.55;
+}
+
+.route-preview__zone {
+  fill: var(--danger-soft);
+  stroke: var(--danger);
+  stroke-width: 2;
+  stroke-dasharray: 7 6;
+}
+
+.route-preview__zone-name {
+  fill: var(--danger);
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-uppercase);
+}
+
+.route-preview__route {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route-preview__route--allowed {
+  stroke: var(--success);
+}
+
+.route-preview__route--blocked {
+  stroke: var(--danger);
+  stroke-dasharray: 2 11;
+}
+
+.route-preview__origin {
+  fill: var(--page-bg);
+  stroke: var(--success);
+  stroke-width: 4;
+}
+
+.route-preview__stop {
+  fill: var(--text);
+  stroke: var(--page-bg);
+  stroke-width: 4;
+}
+
+.route-preview__destination {
+  fill: var(--danger);
+}
+
+.route-preview__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-20);
+  margin-top: var(--space-16);
+  color: var(--muted);
+  font-size: var(--font-label);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.legend-item__swatch {
+  flex: none;
+  width: 22px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+}
+
+.legend-item__swatch--allowed {
+  background: var(--success);
+}
+
+.legend-item__swatch--blocked {
+  background: repeating-linear-gradient(to right, var(--danger) 0 4px, transparent 4px 8px);
+}
+
+.legend-item__swatch--stop {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--page-bg);
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--border);
 }
 
 /* ---------- Label picker ----------
    The whole card is the radio's label, so it is one large target. */
+
+.menu__section h2,
+.menu__note h2 {
+  font-size: var(--font-h2);
+}
+
+.menu__intro {
+  max-width: var(--prose-width);
+  margin: var(--space-6) 0 var(--space-20);
+  color: var(--muted);
+}
 
 .label-picker {
   margin: 0;
@@ -67,16 +217,16 @@
 
 .label-picker__options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-12);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-16);
 }
 
 /* Badge on top and texts below, so five cards fit in one row on desktop. */
 .label-card {
   display: grid;
   align-content: start;
-  gap: var(--space-12);
-  padding: var(--space-16);
+  gap: var(--space-16);
+  padding: var(--space-20);
   border: var(--border-line);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -109,86 +259,104 @@
 
 .label-card .label-badge {
   justify-self: start;
+  width: 3.25rem;
+  height: 3.25rem;
 }
 
 .label-card__body {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-4);
 }
 
 .label-card__name {
   color: var(--text);
-  font-size: var(--font-small);
+  font-size: var(--font-body);
 }
 
 .label-card__vehicles {
   color: var(--muted);
   font-size: var(--font-label);
+  line-height: var(--leading-base);
 }
 
-/* ---------- Main action ---------- */
+/* ---------- Demo note and project links ---------- */
 
-.menu__cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-12) var(--space-16);
-}
-
-.menu__open {
-  padding: 0.65rem 1.4rem;
-  font-size: var(--font-body);
-}
-
-.menu__status {
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-
-/* ---------- Demo note ---------- */
-
-.menu__note {
-  max-width: 720px;
-  padding: var(--card-padding);
-  border: var(--border-line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+.menu__bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--space-40);
+  padding-top: var(--space-40);
+  border-top: var(--border-line);
 }
 
 .menu__note ul {
   display: grid;
-  gap: var(--space-6);
-  margin: var(--space-12) 0 0;
+  gap: var(--space-8);
+  margin: var(--space-16) 0 0;
   padding-left: 1.2rem;
   color: var(--btn-text);
   font-size: var(--font-small);
   line-height: var(--leading-prose);
 }
 
-/* ---------- Attributions ---------- */
+.menu__project {
+  display: grid;
+  gap: var(--space-20);
+  padding: var(--card-padding);
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
 
 .menu__sources {
-  padding-top: var(--space-24);
-  border-top: var(--border-line);
   color: var(--muted);
   font-size: var(--font-label);
+  line-height: var(--leading-prose);
+}
+
+/* ---------- Responsive ---------- */
+
+/* The note and the links stack first; the hero keeps two columns down to 768px. */
+@media (max-width: 1100px) {
+  .menu__hero {
+    gap: var(--space-40);
+  }
+
+  .menu__bottom {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-32);
+  }
 }
 
 @media (max-width: 768px) {
-  .menu__main {
-    padding: var(--space-24) 1rem var(--space-40);
+  .menu {
+    --menu-padding: 1rem;
   }
 
-  .menu__title {
-    font-size: var(--font-h1-md);
+  .menu__hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu__main {
+    gap: var(--space-40);
+    padding-top: var(--space-24);
+  }
+
+  .menu__tagline {
+    font-size: var(--font-subtitle);
+  }
+
+  .menu__lead {
+    font-size: var(--font-body);
+  }
+
+  .route-preview {
+    padding: var(--space-12);
   }
 }
 
 @media (max-width: 480px) {
-  .menu__title {
-    font-size: var(--font-h1-sm);
-  }
-
   /* One card per row: the badge goes back to the left so the list stays short. */
   .label-picker__options {
     grid-template-columns: minmax(0, 1fr);
@@ -197,5 +365,11 @@
   .label-card {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
+    padding: var(--space-16);
+  }
+
+  .label-card .label-badge {
+    width: 2.75rem;
+    height: 2.75rem;
   }
 }
