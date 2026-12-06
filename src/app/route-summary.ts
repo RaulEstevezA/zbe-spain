@@ -1,0 +1,258 @@
+/**
+ * Result of a route check in the side panel.
+ *
+ * It says whether the route enters a zone that restricts the label now and, if so, how
+ * far the visitor can drive before the boundary and how far the destination is from
+ * there. Zones the route passes through that do not cut it but depend on conditions, or
+ * publish no rules, are listed to be reviewed. It always reminds that the point before a zone is not necessarily a place where
+ * one may stop or park. The texts are rebuilt on every language change.
+ */
+import { LOCALES, type Language } from '../i18n/language'
+import type { RouteCheck } from '../routing/route-check'
+import type { Route } from '../routing/osrm-router'
+import type { Verdict } from '../zones/restriction'
+import { VERDICT_TEXTS } from '../zones/verdict-texts'
+import { failureText, type ServiceFailure } from './service-texts'
+
+/** A zone on the route that does not cut it but that the visitor should review. */
+export interface ZoneToReview {
+  id: string
+  name: string
+  verdict: Verdict
+}
+
+/** What the summary shows. */
+export type RouteState =
+  | { kind: 'empty' }
+  | { kind: 'incomplete' }
+  | { kind: 'no_label' }
+  | { kind: 'no_zones' }
+  | { kind: 'routing' }
+  | { kind: 'failed'; failure: ServiceFailure }
+  | { kind: 'checked'; route: Route; check: RouteCheck; zoneName: (id: string) => string; review: readonly ZoneToReview[] }
+
+/** Controls returned by {@link createRouteSummary}. */
+export interface RouteSummary {
+  show(state: RouteState): void
+  setLanguage(language: Language): void
+}
+
+/** Below this the route is considered to end inside the zone it starts in. */
+const SAME_KM = 0.01
+
+/**
+ * Writes a distance: metres below one kilometre, kilometres with one decimal above.
+ *
+ * @param km Distance in kilometres.
+ * @param language The page language.
+ */
+export function formatDistance(km: number, language: Language): string {
+  const locale = LOCALES[language]
+  if (km < 1) return `${new Intl.NumberFormat(locale).format(Math.max(0, Math.round((km * 1000) / 10) * 10))} m`
+  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: km < 100 ? 1 : 0 }).format(km)} km`
+}
+
+/**
+ * Writes a driving time, rounded to the minute.
+ *
+ * @param minutes Duration in minutes.
+ */
+export function formatDuration(minutes: number): string {
+  const total = Math.max(1, Math.round(minutes))
+  const hours = Math.floor(total / 60)
+  return hours === 0 ? `${total} min` : `${hours} h ${String(total % 60).padStart(2, '0')} min`
+}
+
+/** One fact of the result: a term and its value. */
+type Fact = [term: string, value: string]
+
+/** Texts of a checked route, ready to be shown. */
+interface CheckedTexts {
+  outcome: 'clear' | 'cut'
+  title: string
+  paragraphs: string[]
+  facts: Fact[]
+  /** The disclaimer about the stop point, when there is one. */
+  caution: string | null
+}
+
+function checkedTexts(
+  route: Route,
+  check: RouteCheck,
+  zoneName: (id: string) => string,
+  reviewing: boolean,
+  language: Language,
+): CheckedTexts {
+  const en = language === 'en'
+  const distance = (km: number): string => formatDistance(km, language)
+  const total: Fact = [en ? 'Whole route' : 'Ruta completa', `${distance(check.totalKm)} · ${formatDuration(route.durationMinutes)}`]
+  const paragraphs: string[] = []
+
+  if (check.startsInside) {
+    const zone = zoneName(check.startsInside.zoneId)
+    const exitKm = check.startsInside.exitKm
+    paragraphs.push(
+      exitKm >= check.totalKm - SAME_KM
+        ? en
+          ? `The whole route is inside ${zone}, which restricts your label now.`
+          : `Toda la ruta está dentro de ${zone}, que ahora restringe tu etiqueta.`
+        : en
+          ? `The origin is inside ${zone}, which restricts your label now. The first ${distance(exitKm)}, until the route leaves it, are marked in red.`
+          : `El origen está dentro de ${zone}, que ahora restringe tu etiqueta. Los primeros ${distance(exitKm)}, hasta que la ruta sale de ella, se marcan en rojo.`,
+    )
+  }
+
+  if (check.entry && check.stop) {
+    const zone = zoneName(check.entry.zoneId)
+    paragraphs.push(
+      en
+        ? `The route enters ${zone}, which restricts your label now. It is shown in green up to the last point before the boundary and in red from there.`
+        : `La ruta entra en ${zone}, que ahora restringe tu etiqueta. Se muestra en verde hasta el último punto antes del límite y en rojo desde ahí.`,
+    )
+    return {
+      outcome: 'cut',
+      title: en ? `Stop before ${zone}` : `Para antes de ${zone}`,
+      paragraphs,
+      facts: [
+        [en ? 'Up to the point before the zone' : 'Hasta el punto antes de la zona', distance(check.stop.km)],
+        [en ? 'From there to the destination' : 'Desde ahí hasta el destino', distance(check.totalKm - check.stop.km)],
+        total,
+      ],
+      caution: en
+        ? 'This point only marks where the zone begins: it is not necessarily a place where you may stop or park. Look for a car park nearby and check the official rules of the city council.'
+        : 'Este punto solo marca dónde empieza la zona: no es necesariamente un lugar donde se pueda parar o aparcar. Busca un aparcamiento cercano y consulta la normativa oficial del ayuntamiento.',
+    }
+  }
+
+  if (check.startsInside) {
+    return {
+      outcome: 'cut',
+      title: en ? 'The origin is inside a zone' : 'El origen está dentro de una zona',
+      paragraphs,
+      facts: [total],
+      caution: null,
+    }
+  }
+
+  return {
+    outcome: 'clear',
+    title: en ? 'No forbidden zone on the way' : 'Sin zonas prohibidas en el camino',
+    paragraphs: [
+      en
+        ? 'The route does not enter any zone that forbids your label now, according to the Atlas ZBE data.'
+        : 'La ruta no entra en ninguna zona que ahora prohíba tu etiqueta, según los datos de Atlas ZBE.',
+      ...(reviewing
+        ? [
+            en
+              ? 'It does pass through zones with conditions or without published rules: review them below before you go.'
+              : 'Sí pasa por zonas con condiciones o sin reglas publicadas: revísalas abajo antes de ir.',
+          ]
+        : []),
+    ],
+    facts: [total],
+    caution: null,
+  }
+}
+
+/** Texts of the states without a result: a single line. */
+function lineText(state: Exclude<RouteState, { kind: 'checked' | 'empty' }>, language: Language): string {
+  const en = language === 'en'
+  switch (state.kind) {
+    case 'incomplete':
+      return en ? 'Set the origin and the destination to see the route.' : 'Indica el origen y el destino para ver la ruta.'
+    case 'no_label':
+      return en ? 'Choose your label to check the route.' : 'Elige tu etiqueta para comprobar la ruta.'
+    case 'no_zones':
+      return en ? 'The route can be checked once the zones have loaded.' : 'La ruta se podrá comprobar cuando se hayan cargado las zonas.'
+    case 'routing':
+      return en ? 'Calculating the route…' : 'Calculando la ruta…'
+    case 'failed':
+      return failureText('route', state.failure, language)
+  }
+}
+
+/**
+ * Connects the summary.
+ *
+ * @param root Element that receives the summary.
+ * @param onShowStop Called by the button that shows the point before the zone on the map.
+ * @param onShowZone Called with a zone to review, to open its details.
+ */
+export function createRouteSummary(root: HTMLElement, onShowStop: () => void, onShowZone: (id: string) => void): RouteSummary {
+  let state: RouteState = { kind: 'empty' }
+  let language: Language = 'es'
+
+  const element = (tag: string, className: string, text = ''): HTMLElement => {
+    const node = document.createElement(tag)
+    node.className = className
+    node.textContent = text
+    return node
+  }
+
+  const render = (): void => {
+    root.dataset.state = state.kind
+    if (state.kind === 'empty') return root.replaceChildren()
+    if (state.kind !== 'checked') return root.replaceChildren(element('p', 'route-summary__line', lineText(state, language)))
+
+    const texts = checkedTexts(state.route, state.check, state.zoneName, state.review.length > 0, language)
+    const result = element('div', 'route-result')
+    result.dataset.outcome = texts.outcome
+    result.append(
+      element('p', 'route-result__title', texts.title),
+      ...texts.paragraphs.map((text) => element('p', 'route-result__text', text)),
+    )
+
+    const facts = element('dl', 'route-facts')
+    for (const [term, value] of texts.facts) {
+      const row = element('div', 'route-facts__row')
+      row.append(element('dt', 'route-facts__term', term), element('dd', 'route-facts__value', value))
+      facts.append(row)
+    }
+
+    const parts: HTMLElement[] = [result, facts]
+    if (state.check.stop) {
+      const show = element(
+        'button',
+        'button route-summary__show',
+        language === 'en' ? 'Show the point on the map' : 'Ver el punto en el mapa',
+      )
+      show.setAttribute('type', 'button')
+      show.addEventListener('click', onShowStop)
+      parts.push(show)
+    }
+    if (texts.caution) parts.push(element('p', 'route-summary__caution', texts.caution))
+    if (state.review.length > 0) parts.push(reviewList(state.review))
+    root.replaceChildren(...parts)
+  }
+
+  const reviewList = (zones: readonly ZoneToReview[]): HTMLElement => {
+    const block = element('div', 'route-review')
+    const list = element('ul', 'route-review__list')
+    for (const zone of zones) {
+      const button = element('button', 'route-review__zone')
+      button.setAttribute('type', 'button')
+      button.append(element('span', `route-review__swatch zone-swatch--${zone.verdict}`), element('strong', '', zone.name))
+      button.append(element('span', 'route-review__verdict', VERDICT_TEXTS[zone.verdict][language].name))
+      button.addEventListener('click', () => onShowZone(zone.id))
+      const item = document.createElement('li')
+      item.append(button)
+      list.append(item)
+    }
+    block.append(
+      element('p', 'route-review__title', language === 'en' ? 'Zones on the route to review' : 'Zonas de la ruta que conviene revisar'),
+      list,
+    )
+    return block
+  }
+
+  return {
+    show(next) {
+      state = next
+      render()
+    },
+    setLanguage(next) {
+      language = next
+      render()
+    },
+  }
+}
