@@ -416,6 +416,82 @@
   box-shadow: 0 0 0 1px var(--border);
 }
 
+/* Car parks near the stop point. */
+.route-parking {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.route-parking__title {
+  color: var(--text);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+
+.route-parking__title:focus {
+  outline: none;
+}
+
+.route-parking__line {
+  color: var(--muted);
+  font-size: var(--font-label);
+  line-height: var(--leading-prose);
+}
+
+.route-parking__line[data-tone='problem'] {
+  color: var(--warning);
+}
+
+.route-parking__find {
+  justify-self: start;
+}
+
+.route-parking__list {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-parking__option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-12);
+  width: 100%;
+  padding: var(--space-8) var(--space-12);
+  border: var(--border-line);
+  border-radius: var(--radius-sm);
+  background: var(--page-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.route-parking__option:hover {
+  border-color: var(--muted);
+}
+
+.route-parking__badge {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--weight-bold);
+}
+
+.route-parking__details {
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+
 .route-review {
   display: grid;
   gap: var(--space-8);
@@ -518,6 +594,21 @@
 
 .route-point--destination {
   fill: var(--accent);
+}
+
+/* Car park suggested near the stop point. */
+.parking-marker {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--page-bg);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .route-point--stop {

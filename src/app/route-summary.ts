@@ -4,12 +4,14 @@
  * It says whether the route enters a zone that restricts the label now and, if so, how
  * far the visitor can drive before the boundary and how far the destination is from
  * there. Zones the route passes through that do not cut it but depend on conditions, or
- * publish no rules, are listed to be reviewed. It always reminds that the point before a zone is not necessarily a place where
+ * publish no rules, are listed to be reviewed. On request, it lists public car parks
+ * outside the zones near the stop point (see parking.ts). It always reminds that the point before a zone is not necessarily a place where
  * one may stop or park. The texts are rebuilt on every language change.
  */
 import { LOCALES, type Language } from '../i18n/language'
 import type { RouteCheck } from '../routing/route-check'
 import type { Route } from '../routing/osrm-router'
+import type { ParkingKind, ParkingOption } from '../routing/parking'
 import type { Verdict } from '../zones/restriction'
 import { VERDICT_TEXTS } from '../zones/verdict-texts'
 import { failureText, type ServiceFailure } from './service-texts'
@@ -21,6 +23,57 @@ export interface ZoneToReview {
   verdict: Verdict
 }
 
+/** The car park search for the stop point. */
+export type ParkingState =
+  | { kind: 'idle' }
+  | { kind: 'searching'; step: number }
+  | { kind: 'found'; options: readonly ParkingOption[]; movedBack: boolean }
+  | { kind: 'none' }
+  | { kind: 'failed'; failure: ServiceFailure }
+
+/** What the visitor can do from the summary. */
+export interface RouteSummaryActions {
+  /** Shows the point before the zone on the map. */
+  showStop(): void
+  /** Opens the details of a zone to review. */
+  showZone(id: string): void
+  /** Searches car parks near the stop point. */
+  findParking(): void
+  /** Shows a car park on the map. */
+  showParking(id: string): void
+}
+
+const PARKING_KINDS: Record<ParkingKind, Record<Language, string>> = {
+  park_ride: { es: 'Aparcamiento disuasorio', en: 'Park and ride' },
+  underground: { es: 'Aparcamiento subterráneo', en: 'Underground car park' },
+  multi_storey: { es: 'Aparcamiento de varias plantas', en: 'Multi-storey car park' },
+  surface: { es: 'Aparcamiento en superficie', en: 'Surface car park' },
+  street: { es: 'Aparcamiento en la calle', en: 'On-street parking' },
+  other: { es: 'Aparcamiento', en: 'Car park' },
+}
+
+/**
+ * Name of a car park: its own, or its kind when it has none.
+ *
+ * @param option The car park.
+ * @param language The page language.
+ */
+export function parkingName(option: ParkingOption, language: Language): string {
+  return option.name ?? PARKING_KINDS[option.kind][language]
+}
+
+/** Details line of a car park: kind, price, size and distance to the stop point. */
+function parkingDetails(option: ParkingOption, language: Language): string {
+  const en = language === 'en'
+  const parts = [
+    option.name ? PARKING_KINDS[option.kind][language] : null,
+    option.fee === null ? null : option.fee ? (en ? 'paid' : 'de pago') : en ? 'free' : 'gratuito',
+    option.capacity ? (en ? `${option.capacity} spaces` : `${option.capacity} plazas`) : null,
+    en ? `${formatDistance(option.distanceKm, language)} from the point` : `a ${formatDistance(option.distanceKm, language)} del punto`,
+  ]
+  return parts.filter((part) => part !== null).join(' · ')
+}
+
 /** What the summary shows. */
 export type RouteState =
   | { kind: 'empty' }
@@ -29,7 +82,14 @@ export type RouteState =
   | { kind: 'no_zones' }
   | { kind: 'routing' }
   | { kind: 'failed'; failure: ServiceFailure }
-  | { kind: 'checked'; route: Route; check: RouteCheck; zoneName: (id: string) => string; review: readonly ZoneToReview[] }
+  | {
+      kind: 'checked'
+      route: Route
+      check: RouteCheck
+      zoneName: (id: string) => string
+      review: readonly ZoneToReview[]
+      parking: ParkingState
+    }
 
 /** Controls returned by {@link createRouteSummary}. */
 export interface RouteSummary {
@@ -201,10 +261,9 @@ function lineText(state: Exclude<RouteState, { kind: 'checked' | 'empty' }>, lan
  * Connects the summary.
  *
  * @param root Element that receives the summary.
- * @param onShowStop Called by the button that shows the point before the zone on the map.
- * @param onShowZone Called with a zone to review, to open its details.
+ * @param actions What the buttons of the summary do.
  */
-export function createRouteSummary(root: HTMLElement, onShowStop: () => void, onShowZone: (id: string) => void): RouteSummary {
+export function createRouteSummary(root: HTMLElement, actions: RouteSummaryActions): RouteSummary {
   let state: RouteState = { kind: 'empty' }
   let language: Language = 'es'
 
@@ -215,7 +274,100 @@ export function createRouteSummary(root: HTMLElement, onShowStop: () => void, on
     return node
   }
 
+  const parkingBlock = (parking: ParkingState): HTMLElement => {
+    const en = language === 'en'
+    const block = element('div', 'route-parking')
+    const title = element('p', 'route-parking__title', en ? 'Where to leave the car' : 'Dónde dejar el coche')
+    title.tabIndex = -1
+    block.append(title)
+    const line = (text: string, problem = false): void => {
+      const node = element('p', 'route-parking__line', text)
+      if (problem) node.dataset.tone = 'problem'
+      block.append(node)
+    }
+    const findButton = (text: string): void => {
+      const button = element('button', 'button route-parking__find', text)
+      button.setAttribute('type', 'button')
+      button.addEventListener('click', () => actions.findParking())
+      block.append(button)
+    }
+
+    switch (parking.kind) {
+      case 'idle':
+        line(
+          en
+            ? 'Public car parks outside the zones near the point, from OpenStreetMap.'
+            : 'Aparcamientos públicos fuera de las zonas cerca del punto, según OpenStreetMap.',
+        )
+        findButton(en ? 'Find car parks nearby' : 'Buscar aparcamientos cerca')
+        break
+      case 'searching':
+        line(
+          parking.step === 0
+            ? en
+              ? 'Searching car parks near the point…'
+              : 'Buscando aparcamientos cerca del punto…'
+            : en
+              ? 'Nothing outside the zones there; searching further back along the route…'
+              : 'Ahí no hay ninguno fuera de las zonas; buscando más atrás en la ruta…',
+        )
+        break
+      case 'none':
+        line(
+          en
+            ? 'No public car park outside the zones was found near the point or along the route before it.'
+            : 'No se ha encontrado ningún aparcamiento público fuera de las zonas cerca del punto ni antes en la ruta.',
+          true,
+        )
+        break
+      case 'failed':
+        line(failureText('parking', parking.failure, language), true)
+        findButton(en ? 'Try again' : 'Reintentar')
+        break
+      case 'found': {
+        if (parking.movedBack) {
+          line(
+            en
+              ? 'Around the point everything is inside the zone, so these are further back along the route.'
+              : 'Alrededor del punto todo está dentro de la zona, así que estos están antes, en la ruta.',
+          )
+        }
+        const list = element('ul', 'route-parking__list')
+        for (const option of parking.options) {
+          const button = element('button', 'route-parking__option')
+          button.setAttribute('type', 'button')
+          const badge = element('span', 'route-parking__badge', 'P')
+          badge.setAttribute('aria-hidden', 'true')
+          button.append(
+            badge,
+            element('strong', '', parkingName(option, language)),
+            element('span', 'route-parking__details', parkingDetails(option, language)),
+          )
+          button.addEventListener('click', () => actions.showParking(option.id))
+          const item = document.createElement('li')
+          item.append(button)
+          list.append(item)
+        }
+        block.append(list)
+        line(
+          en
+            ? 'OpenStreetMap data, not checked: confirm access, price and opening hours before you go.'
+            : 'Datos de OpenStreetMap sin comprobar: confirma el acceso, el precio y el horario antes de ir.',
+        )
+        break
+      }
+    }
+    return block
+  }
+
   const render = (): void => {
+    // A search started from the car park block keeps the focus in it when it is rebuilt.
+    const parkingFocused = root.querySelector('.route-parking')?.contains(document.activeElement) ?? false
+    renderState()
+    if (parkingFocused) root.querySelector<HTMLElement>('.route-parking__title')?.focus()
+  }
+
+  const renderState = (): void => {
     root.dataset.state = state.kind
     if (state.kind === 'empty') return root.replaceChildren()
     if (state.kind !== 'checked') return root.replaceChildren(element('p', 'route-summary__line', lineText(state, language)))
@@ -242,10 +394,11 @@ export function createRouteSummary(root: HTMLElement, onShowStop: () => void, on
         language === 'en' ? 'Show the point on the map' : 'Ver el punto en el mapa',
       )
       show.setAttribute('type', 'button')
-      show.addEventListener('click', onShowStop)
+      show.addEventListener('click', () => actions.showStop())
       parts.push(show)
     }
     if (texts.caution) parts.push(element('p', 'route-summary__caution', texts.caution))
+    if (state.check.stop) parts.push(parkingBlock(state.parking))
     if (state.review.length > 0) parts.push(reviewList(state.review))
     root.replaceChildren(...parts)
   }
@@ -273,7 +426,7 @@ export function createRouteSummary(root: HTMLElement, onShowStop: () => void, on
       button.setAttribute('type', 'button')
       button.append(element('span', `route-review__swatch zone-swatch--${zone.verdict}`), element('strong', '', zone.name))
       button.append(element('span', 'route-review__verdict', VERDICT_TEXTS[zone.verdict][language].name))
-      button.addEventListener('click', () => onShowZone(zone.id))
+      button.addEventListener('click', () => actions.showZone(zone.id))
       const item = document.createElement('li')
       item.append(button)
       list.append(item)

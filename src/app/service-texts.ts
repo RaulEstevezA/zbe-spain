@@ -6,7 +6,7 @@ import type { Language } from '../i18n/language'
 import type { ServiceErrorKind } from '../routing/service-error'
 
 /** Which service failed. */
-export type Service = 'search' | 'route'
+export type Service = 'search' | 'route' | 'parking'
 
 /** Why a request failed: a {@link ServiceErrorKind}, or a bug in the demo. */
 export type ServiceFailure = ServiceErrorKind | 'unexpected'
@@ -14,6 +14,7 @@ export type ServiceFailure = ServiceErrorKind | 'unexpected'
 const NAMES: Record<Service, Record<Language, string>> = {
   search: { es: 'El buscador de direcciones', en: 'The address search' },
   route: { es: 'El servicio de rutas', en: 'The route service' },
+  parking: { es: 'La búsqueda de aparcamientos', en: 'The car park search' },
 }
 
 /**

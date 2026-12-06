@@ -23,7 +23,15 @@ import { createRouteLayer, type RouteLabels } from '../map/route-layer'
 import { createZoneLayer, type ZoneLayer } from '../map/zone-layer'
 import { createGeocoder } from '../routing/nominatim-geocoder'
 import { findRoute, type Route } from '../routing/osrm-router'
-import { checkRoute, zonesCrossed, type RouteCheck } from '../routing/route-check'
+import {
+  chooseParkings,
+  PARKING_RADIUS_KM,
+  parkingSearchCentres,
+  searchParkings,
+  type Parking,
+  type ParkingOption,
+} from '../routing/parking'
+import { checkRoute, zonesCrossed, type ForbiddenZone, type RouteCheck } from '../routing/route-check'
 import { ServiceError } from '../routing/service-error'
 import { loadAtlasZones, ZoneLoadError } from '../zones/atlas-zbe-source'
 import { spanishMoment } from '../zones/clock'
@@ -32,7 +40,7 @@ import type { Zone } from '../zones/zone'
 import { createDataStatus } from './data-status'
 import { createLegend } from './legend'
 import { createRouteForm, type ChosenPlace, type RouteEnd } from './route-form'
-import { createRouteSummary } from './route-summary'
+import { createRouteSummary, parkingName, type ParkingState, type ZoneToReview } from './route-summary'
 import { createZoneFinder } from './zone-finder'
 import { createZonePanel } from './zone-panel'
 
@@ -101,6 +109,12 @@ let route: Route | null = null
 let routeCheck: RouteCheck | null = null
 /** Zones to review of the shown check, to know whether a new check changes anything. */
 let routeReviewKey = ''
+/** Zones that cut the shown route, and zones on it to review. */
+let routeForbidden: ForbiddenZone[] = []
+let routeReview: ZoneToReview[] = []
+let parking: ParkingState = { kind: 'idle' }
+/** Identifies the latest car park search, so an outdated one is discarded. */
+let parkingRequest = 0
 /** Identifies the latest route request, so a slower earlier answer is discarded. */
 let routeRequest = 0
 
@@ -156,8 +170,60 @@ function refreshRouteCheck(): void {
   if (routeCheck && sameCheck(routeCheck, check) && reviewKey === routeReviewKey) return
   routeReviewKey = reviewKey
   routeCheck = check
+  routeForbidden = shapes(cutsRoute)
+  routeReview = review
   routeLayer.setRoute(check, ROUTE_LABELS[language])
-  routeSummary.show({ kind: 'checked', route, check, zoneName, review })
+  // A new result moves or removes the stop point: earlier car parks no longer apply.
+  setParking({ kind: 'idle' })
+}
+
+/** Shows the checked route in the summary with the current car park search. */
+function showCheckedRoute(): void {
+  if (route && routeCheck) routeSummary.show({ kind: 'checked', route, check: routeCheck, zoneName, review: routeReview, parking })
+}
+
+/**
+ * Changes the car park search shown in the summary and on the map.
+ *
+ * @param next The new state; any state but `found` removes the car parks from the map.
+ */
+function setParking(next: ParkingState): void {
+  if (next.kind !== 'searching') parkingRequest++
+  parking = next
+  routeLayer.setParkings(next.kind === 'found' ? next.options : [], parkingLabel)
+  showCheckedRoute()
+}
+
+/** Tooltip of a car park on the map. */
+function parkingLabel(option: ParkingOption): string {
+  return parkingName(option, language)
+}
+
+/**
+ * Searches public car parks outside the zones near the stop point, moving back along the
+ * route when there are none (see parking.ts). Nominatim gets one request per second.
+ */
+async function findParking(): Promise<void> {
+  const check = routeCheck
+  if (!route || !check?.stop) return
+  const id = ++parkingRequest
+  const stop = check.stop.point as [number, number]
+  const found: Parking[] = []
+  try {
+    for (const [step, centre] of parkingSearchCentres(route.coordinates, check).entries()) {
+      parking = { kind: 'searching', step }
+      showCheckedRoute()
+      found.push(...(await searchParkings(geocoder, centre, PARKING_RADIUS_KM, language)))
+      if (id !== parkingRequest) return
+      const options = chooseParkings(found, stop, routeForbidden)
+      if (options.length > 0) return setParking({ kind: 'found', options, movedBack: step > 0 })
+    }
+    setParking({ kind: 'none' })
+  } catch (error) {
+    if (id !== parkingRequest) return
+    setParking({ kind: 'failed', failure: error instanceof ServiceError ? error.kind : 'unexpected' })
+    if (!(error instanceof ServiceError)) console.error(error)
+  }
 }
 
 /** Whether two checks of the same route give the same result. */
@@ -188,6 +254,9 @@ async function planRoute(): Promise<void> {
   const id = ++routeRequest
   route = null
   routeCheck = null
+  parkingRequest++
+  parking = { kind: 'idle' }
+  routeLayer.setParkings([], parkingLabel)
   routeLayer.setRoute(null, ROUTE_LABELS[language])
   if (!ends.origin || !ends.destination) {
     routeSummary.show({ kind: ends.origin || ends.destination ? 'incomplete' : 'empty' })
@@ -252,12 +321,15 @@ const baseMap = createBaseMap(document.getElementById('map') as HTMLElement, lan
 
 const pointPicker = createPointPicker(baseMap.map)
 const routeLayer = createRouteLayer(baseMap.map)
-const routeForm = createRouteForm(document.getElementById('route-planner') as HTMLElement, createGeocoder(), pointPicker, setEnd)
-const routeSummary = createRouteSummary(
-  document.getElementById('route-summary') as HTMLElement,
-  () => routeLayer.showStop(),
-  (id) => selectZone(zones.find((zone) => zone.id === id) ?? null, true),
-)
+// One Nominatim client for addresses and car parks, so both share its one-per-second limit.
+const geocoder = createGeocoder()
+const routeForm = createRouteForm(document.getElementById('route-planner') as HTMLElement, geocoder, pointPicker, setEnd)
+const routeSummary = createRouteSummary(document.getElementById('route-summary') as HTMLElement, {
+  showStop: () => routeLayer.showStop(),
+  showZone: (id) => selectZone(zones.find((zone) => zone.id === id) ?? null, true),
+  findParking: () => void findParking(),
+  showParking: (id) => routeLayer.showParking(id),
+})
 const clearRoute = document.getElementById('route-clear') as HTMLButtonElement
 clearRoute.addEventListener('click', () => {
   routeForm.clear()
@@ -293,6 +365,7 @@ startLanguageSwitcher(document.querySelector('.language-switch') as HTMLElement,
     routeSummary.setLanguage(next)
     drawEnds()
     if (routeCheck) routeLayer.setRoute(routeCheck, ROUTE_LABELS[next])
+    if (parking.kind === 'found') routeLayer.setParkings(parking.options, parkingLabel)
   },
 ])
 

@@ -8,6 +8,7 @@ import L from 'leaflet'
 import type { Position } from 'geojson'
 import type { RouteCheck } from '../routing/route-check'
 import type { LonLat } from '../routing/osrm-router'
+import type { ParkingOption } from '../routing/parking'
 
 /** Texts of the marker tooltips. */
 export interface RouteLabels {
@@ -26,6 +27,10 @@ export interface RouteLayer {
   showAll(): void
   /** Centres the map on the stop point, if there is one. */
   showStop(): void
+  /** Shows car parks with a tooltip text each, or removes them with an empty list. */
+  setParkings(parkings: readonly ParkingOption[], label: (parking: ParkingOption) => string): void
+  /** Centres the map on a car park and opens its tooltip. */
+  showParking(id: string): void
 }
 
 /** Leaflet uses `[latitude, longitude]`; GeoJSON and OSRM use `[longitude, latitude]`. */
@@ -46,6 +51,9 @@ export function createRouteLayer(map: L.Map): RouteLayer {
   let origin: L.CircleMarker | null = null
   let destination: L.CircleMarker | null = null
   let stop: L.CircleMarker | null = null
+  const parkings = L.layerGroup().addTo(map)
+  const parkingMarkers = new Map<string, L.Marker>()
+  const parkingIcon = L.divIcon({ className: 'parking-marker', html: '<span aria-hidden="true">P</span>', iconSize: [24, 24] })
 
   const marker = (point: Position, className: string, label: string, radius: number): L.CircleMarker =>
     L.circleMarker(toLatLng(point), { pane: 'route', radius, weight: 3, className, interactive: true })
@@ -88,6 +96,22 @@ export function createRouteLayer(map: L.Map): RouteLayer {
     },
     showStop() {
       if (stop) map.setView(stop.getLatLng(), Math.max(map.getZoom(), 16))
+    },
+    setParkings(options, label) {
+      parkings.clearLayers()
+      parkingMarkers.clear()
+      for (const option of options) {
+        const marker = L.marker(toLatLng(option.lonLat), { icon: parkingIcon, title: label(option), keyboard: false })
+          .bindTooltip(label(option), { direction: 'top', offset: [0, -12] })
+          .addTo(parkings)
+        parkingMarkers.set(option.id, marker)
+      }
+    },
+    showParking(id) {
+      const marker = parkingMarkers.get(id)
+      if (!marker) return
+      map.setView(marker.getLatLng(), Math.max(map.getZoom(), 17))
+      marker.openTooltip()
     },
   }
 }
