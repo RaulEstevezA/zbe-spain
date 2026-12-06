@@ -59,7 +59,7 @@ describe('statusChip', () => {
       checked({ outcome: 'cut', entry: { zoneId: 'z', km: 7.03, point: [0, 0] }, stop: { km: 7, point: [0, 0] } }),
       'es',
     )
-    expect(cut).toEqual({ text: 'Tramo prohibido · para a los 7 km', tone: 'danger', leadsToResult: true })
+    expect(cut).toEqual({ text: 'Tramo con prohibición', tone: 'danger', leadsToResult: true })
   })
 
   it('points to the explanation when the route fails', () => {

@@ -81,10 +81,8 @@ export function statusChip(state: RouteState, language: Language): StatusChip | 
       return chip(en ? 'Could not calculate' : 'No se pudo calcular', 'danger')
     case 'checked': {
       const { check } = state
-      if (check.stop) {
-        const distance = formatDistance(check.stop.km, language)
-        return chip(en ? `Forbidden stretch · stop after ${distance}` : `Tramo prohibido · para a los ${distance}`, 'danger')
-      }
+      // Short enough to fit next to the clear button; the distances are in the result.
+      if (check.stop) return chip(en ? 'Forbidden stretch' : 'Tramo con prohibición', 'danger')
       if (check.startsInside) return chip(en ? 'Origin in a forbidden zone' : 'Origen en zona prohibida', 'danger')
       if (state.review.length > 0) return chip(en ? 'Check zones' : 'Consultar zonas', 'warning')
       return chip(en ? 'No forbidden zones' : 'Sin zonas prohibidas', 'success')
