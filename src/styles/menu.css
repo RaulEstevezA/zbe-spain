@@ -195,8 +195,7 @@
   box-shadow: 0 0 0 1px var(--border);
 }
 
-/* ---------- Label picker ----------
-   The whole card is the radio's label, so it is one large target. */
+/* ---------- Label section ---------- */
 
 .menu__section h2,
 .menu__note h2 {
@@ -207,76 +206,6 @@
   max-width: var(--prose-width);
   margin: var(--space-6) 0 var(--space-20);
   color: var(--muted);
-}
-
-.label-picker {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.label-picker__options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: var(--space-16);
-}
-
-/* Badge on top and texts below, so five cards fit in one row on desktop. */
-.label-card {
-  display: grid;
-  align-content: start;
-  gap: var(--space-16);
-  padding: var(--space-20);
-  border: var(--border-line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
-}
-
-.label-card:hover {
-  border-color: var(--muted);
-}
-
-.label-card:has(input:checked) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.label-card:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* The native radio stays in the accessibility tree; the card border shows the state. */
-.label-card input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.label-card .label-badge {
-  justify-self: start;
-  width: 3.25rem;
-  height: 3.25rem;
-}
-
-.label-card__body {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.label-card__name {
-  color: var(--text);
-  font-size: var(--font-body);
-}
-
-.label-card__vehicles {
-  color: var(--muted);
-  font-size: var(--font-label);
-  line-height: var(--leading-base);
 }
 
 /* ---------- Demo note and project links ---------- */
@@ -347,23 +276,5 @@
 
   .route-preview {
     padding: var(--space-12);
-  }
-}
-
-@media (max-width: 480px) {
-  /* One card per row: the badge goes back to the left so the list stays short. */
-  .label-picker__options {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .label-card {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    padding: var(--space-16);
-  }
-
-  .label-card .label-badge {
-    width: 2.75rem;
-    height: 2.75rem;
   }
 }
