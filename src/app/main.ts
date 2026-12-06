@@ -24,6 +24,8 @@ import { assessZone, type Verdict } from '../zones/restriction'
 import type { Zone } from '../zones/zone'
 import { createDataStatus } from './data-status'
 import { createLegend } from './legend'
+import { createZoneFinder } from './zone-finder'
+import { createZonePanel } from './zone-panel'
 
 /** Page description, translated for search engines and link previews. */
 const DESCRIPTION: Record<Language, string> = {
@@ -75,11 +77,38 @@ let label = labelFromSearch(location.search)
 let language: Language = 'es'
 let zones: Zone[] = []
 let zoneLayer: ZoneLayer | null = null
+let selectedZone: Zone | null = null
+
+/** Shows the selected zone in the panel, assessed for the current label. */
+function refreshZonePanel(): void {
+  zonePanel.show(
+    selectedZone && {
+      zone: selectedZone,
+      label,
+      assessment: label ? assessZone(selectedZone, label, spanishMoment(new Date())) : null,
+    },
+  )
+}
 
 /** Colours the zones for the current label, or neutrally when there is none. */
 function refreshVerdicts(): void {
   if (label) document.body.dataset.label = label
   zoneLayer?.setVerdicts(label ? assessAll(zones, label) : null)
+  refreshZonePanel()
+}
+
+/**
+ * Selects a zone everywhere it appears: on the map, in the list and in the panel.
+ *
+ * @param zone The zone to select, or `null` to clear the selection.
+ * @param showOnMap Whether to move the map to the zone, as when it is chosen in the list.
+ */
+function selectZone(zone: Zone | null, showOnMap = false): void {
+  selectedZone = zone
+  zoneLayer?.select(zone?.id ?? null)
+  zoneFinder.select(zone?.id ?? null)
+  if (zone && showOnMap) zoneLayer?.showZone(zone.id)
+  refreshZonePanel()
 }
 
 const picker = createLabelPicker(document.getElementById('label-options') as HTMLElement, label, (next) => {
@@ -99,6 +128,8 @@ const dataStatus = createDataStatus(
   () => void loadZones(),
 )
 const showLegend = createLegend(document.getElementById('legend') as HTMLElement)
+const zonePanel = createZonePanel(document.getElementById('zone-panel') as HTMLElement, () => selectZone(null))
+const zoneFinder = createZoneFinder(document.getElementById('zone-finder') as HTMLSelectElement, (zone) => selectZone(zone, true))
 
 startLanguageSwitcher(document.querySelector('.language-switch') as HTMLElement, [
   createPageTranslator(document),
@@ -110,6 +141,8 @@ startLanguageSwitcher(document.querySelector('.language-switch') as HTMLElement,
     baseMap.setLanguage(next)
     dataStatus.setLanguage(next)
     showLegend(next)
+    zonePanel.setLanguage(next)
+    zoneFinder.setLanguage(next)
   },
 ])
 
@@ -119,7 +152,8 @@ async function loadZones(): Promise<void> {
   try {
     const data = await loadAtlasZones()
     zones = data.zones
-    zoneLayer = createZoneLayer(baseMap.map, zones, (zone) => zoneLayer?.select(zone.id))
+    zoneLayer = createZoneLayer(baseMap.map, zones, (zone) => selectZone(zone))
+    zoneFinder.setZones(zones)
     refreshVerdicts()
     dataStatus.show({ kind: 'loaded', data })
   } catch (error) {

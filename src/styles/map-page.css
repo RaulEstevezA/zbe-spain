@@ -335,3 +335,158 @@
 .map-page:not([data-label]) .legend {
   display: none;
 }
+
+/* ---------- Zone panel ---------- */
+
+.zone-panel {
+  gap: var(--space-16);
+}
+
+.zone-panel__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-12);
+}
+
+.zone-panel__title {
+  font-size: var(--font-title-sm);
+  line-height: 1.3;
+}
+
+.zone-panel__title:focus {
+  outline: none;
+}
+
+.zone-panel__title:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.zone-panel__close {
+  padding: 0.2rem 0.7rem;
+  font-size: var(--font-title-sm);
+  line-height: 1.2;
+}
+
+.zone-panel__body {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.zone-panel__municipality {
+  margin-top: calc(var(--space-12) * -1);
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.zone-panel__block {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.zone-panel__subtitle {
+  color: var(--text);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+
+.zone-panel__text {
+  color: var(--btn-text);
+  font-size: var(--font-small);
+  line-height: var(--leading-prose);
+}
+
+.zone-panel__link {
+  justify-self: start;
+}
+
+/* Verdict box: same colour as the zone on the map, always with its name in text. */
+.zone-verdict {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border: var(--border-line);
+  border-radius: var(--radius);
+  background: var(--page-bg);
+}
+
+.zone-verdict:not([data-verdict]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.zone-verdict[data-verdict='blocked'] {
+  border-color: var(--danger);
+}
+
+.zone-verdict[data-verdict='warning'] {
+  border-color: var(--warning);
+}
+
+.zone-verdict[data-verdict='conditional'] {
+  border-color: var(--accent);
+}
+
+.zone-verdict[data-verdict='allowed'] {
+  border-color: var(--success);
+}
+
+.zone-verdict__label {
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+
+.zone-verdict__name {
+  color: var(--text);
+  font-weight: var(--weight-bold);
+}
+
+.zone-verdict__description {
+  color: var(--muted);
+  font-size: var(--font-label);
+}
+
+.zone-rules {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zone-rules__item {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-12);
+  border-left: 2px solid var(--border);
+  font-size: var(--font-label);
+}
+
+.zone-rules__rule {
+  color: var(--text);
+}
+
+.zone-rules__condition {
+  color: var(--accent-text);
+}
+
+.zone-rules__note {
+  color: var(--muted);
+}
+
+.zone-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+  font-size: var(--font-label);
+}
+
+.zone-facts__term {
+  color: var(--muted);
+}
+
+.zone-facts__value {
+  margin: 0;
+  color: var(--text);
+}

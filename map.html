@@ -66,11 +66,33 @@
           <p class="panel-section__hint" id="label-hint" role="status"></p>
         </section>
 
+        <!-- Details of the zone selected on the map or in the list below. -->
+        <section class="panel-section zone-panel" id="zone-panel" aria-labelledby="zone-title" hidden>
+          <div class="zone-panel__header">
+            <h2 id="zone-title" class="zone-panel__title" tabindex="-1"></h2>
+            <button
+              type="button"
+              class="button zone-panel__close"
+              aria-label="Cerrar la ficha de la zona"
+              data-en-label="Close the zone details"
+            >
+              ×
+            </button>
+          </div>
+          <div class="zone-panel__body"></div>
+        </section>
+
         <section class="panel-section" aria-labelledby="zones-title">
           <h2 id="zones-title" class="panel-section__title" data-en="Zones">Zonas</h2>
           <div class="data-status">
             <p class="data-status__text" id="data-status" role="status" data-state="loading">Cargando zonas de Atlas ZBE…</p>
             <button class="button" id="data-retry" type="button" hidden data-en="Try again">Reintentar</button>
+          </div>
+          <div class="field">
+            <label class="field__label" for="zone-finder" data-en="Go to a zone">Ir a una zona</label>
+            <select class="select" id="zone-finder" disabled>
+              <option value="">Elige una zona</option>
+            </select>
           </div>
           <ul class="legend" id="legend" aria-label="Leyenda del mapa" data-en-label="Map legend"></ul>
         </section>
