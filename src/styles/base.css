@@ -216,7 +216,10 @@ button {
   font-size: var(--font-small);
 }
 
+/* A select is as wide as its longest option unless limited: it never exceeds its container. */
 .select {
+  width: 100%;
+  min-width: 0;
   cursor: pointer;
 }
 
