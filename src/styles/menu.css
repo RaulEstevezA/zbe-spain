@@ -281,18 +281,19 @@
 
 /* ---------- Demo note and project links ---------- */
 
+/* Full width, one block under the other: the note first, then the links and attributions. */
 .menu__bottom {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  align-items: start;
-  gap: var(--space-40);
+  gap: var(--space-32);
   padding-top: var(--space-40);
   border-top: var(--border-line);
 }
 
+/* Two columns of notes on wide screens, so the list uses the whole width. */
 .menu__note ul {
   display: grid;
-  gap: var(--space-8);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12) var(--space-40);
   margin: var(--space-16) 0 0;
   padding-left: 1.2rem;
   color: var(--btn-text);
@@ -302,7 +303,7 @@
 
 .menu__project {
   display: grid;
-  gap: var(--space-20);
+  gap: var(--space-16);
   padding: var(--card-padding);
   border: var(--border-line);
   border-radius: var(--radius-md);
@@ -317,15 +318,10 @@
 
 /* ---------- Responsive ---------- */
 
-/* The note and the links stack first; the hero keeps two columns down to 768px. */
+/* The hero keeps two columns down to 768px, with a smaller gap. */
 @media (max-width: 1100px) {
   .menu__hero {
     gap: var(--space-40);
-  }
-
-  .menu__bottom {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-32);
   }
 }
 
@@ -334,7 +330,8 @@
     --menu-padding: 1rem;
   }
 
-  .menu__hero {
+  .menu__hero,
+  .menu__note ul {
     grid-template-columns: minmax(0, 1fr);
   }
 
