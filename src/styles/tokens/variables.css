@@ -1,0 +1,20 @@
+/* =====================================================
+   PUNTO DE ENTRADA DE LOS TOKENS
+   Importa este archivo, o copia la carpeta tokens/ completa
+   al proyecto y enlaza variables.css.
+   Si el proyecto no admite @import, concatena los archivos
+   en este mismo orden.
+===================================================== */
+
+@import url('./colors.css');
+@import url('./typography.css');
+@import url('./spacing.css');
+@import url('./borders.css');
+@import url('./shadows.css');
+
+/* Breakpoints (no se pueden usar como variables en @media; se documentan aquí):
+   1100px  área de trabajo de varias columnas → pestañas; fila de navegación en rejilla
+    768px  web: márgenes y títulos compactos; cards en fila → apiladas
+    600px  herramientas: márgenes y paddings compactos; cards de proyecto apiladas
+    480px  web: tamaño mínimo de títulos y paddings
+   Demos con marco de dispositivo: (max-width: 760px), (max-height: 560px) */

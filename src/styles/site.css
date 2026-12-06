@@ -1,0 +1,8 @@
+/*
+ * Styles shared by every page of the demo: the design tokens and the site-wide fade in.
+ * Both are verbatim copies from personal_web_style (tokens/ and css/fade-in.css) and are
+ * excluded from Prettier so they can be compared with the source and updated by copying.
+ * Page-specific styles import this file first.
+ */
+@import url('./tokens/variables.css');
+@import url('./fade-in.css');

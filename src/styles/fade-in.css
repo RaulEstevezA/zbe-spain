@@ -1,0 +1,110 @@
+/* =====================================================
+   FADE IN (OBLIGATORIO)
+   Copia de la sección TRANSITIONS de la web principal
+   (css/transitions.css). Obligatorio en todas las páginas
+   del sitio; el bloque 1, sin excepción: el fundido de entrada
+   y salida entre páginas solo ocurre si las dos lo tienen.
+   Se copia tal cual, con estos tiempos y curvas; los bloques
+   2, 3 y 4 cuando la página tiene lo que animan.
+   Requiere tokens/variables.css. Explicación completa en
+   patterns/fade-in.md.
+
+   Mejora progresiva: los navegadores sin soporte muestran
+   el cambio al instante, sin errores.
+===================================================== */
+
+/* ---------- 1. Fundido entre páginas ----------
+   Chrome, Edge y Safari 18.2+. Solo funciona entre páginas
+   del mismo origen y requiere esta regla en las dos.
+   La cabecera y el footer son capas propias: quedan quietos
+   al navegar. Sus nombres son los mismos en todas las páginas
+   del sitio; en cada proyecto se ponen sobre sus clases
+   (.app-header, .app-footer en las aplicaciones React). */
+
+@view-transition { navigation: auto; }
+
+body > header { view-transition-name: site-header; }
+body > footer { view-transition-name: site-footer; }
+
+::view-transition-old(root) { animation: fade-out var(--fade-page-out) both; }
+::view-transition-new(root) { animation: fade-in  var(--fade-page-in)  both; }
+
+@keyframes fade-out { to   { opacity: 0; } }
+@keyframes fade-in  { from { opacity: 0; } }
+
+/* ---------- 2. Aparición del contenido traducido ----------
+   Solo en páginas que traducen en el navegador. Un script en
+   <head> añade html.i18n-pending si la página no se va a ver
+   en inglés; el JS de idioma la quita al terminar (ver
+   patterns/fade-in.md). La animación retrasada muestra el
+   contenido igualmente si la traducción nunca llega. */
+
+main { transition: opacity var(--fade-reveal); }
+
+html.i18n-pending main {
+  opacity: 0;
+  animation: i18n-reveal 0s var(--fade-reveal-timeout) forwards;
+}
+
+@keyframes i18n-reveal { to { opacity: 1; } }
+
+/* ---------- 3. Modales con <dialog> ----------
+   Apertura: fundido y escala desde 0.97 en todos los
+   navegadores modernos (@starting-style).
+   Cierre: nativo donde existe la propiedad overlay (Chrome,
+   Edge); en el resto lo anima el JS de patterns/fade-in.md.
+   Sustituye .dialog por la clase del proyecto. */
+
+.dialog[open],
+.dialog[open]::backdrop {
+  transition: opacity var(--fade-modal-in), transform var(--fade-modal-in);
+}
+
+@starting-style {
+  .dialog[open] { opacity: 0; transform: scale(var(--fade-modal-scale)); }
+  .dialog[open]::backdrop { opacity: 0; }
+}
+
+@supports (overlay: auto) {
+  .dialog,
+  .dialog::backdrop {
+    transition: opacity var(--fade-modal-out), transform var(--fade-modal-out),
+                overlay var(--fade-modal-out) allow-discrete, display var(--fade-modal-out) allow-discrete;
+  }
+
+  .dialog:not([open]) { opacity: 0; transform: scale(var(--fade-modal-scale)); }
+  .dialog:not([open])::backdrop { opacity: 0; }
+}
+
+/* ---------- 4. Listas desplegables (<details>) ----------
+   La altura se anima entre 0 y auto: nativo donde existe
+   interpolate-size (Chrome, Edge); en el resto lo anima el JS
+   de patterns/fade-in.md. */
+
+@supports (interpolate-size: allow-keywords) {
+  details { interpolate-size: allow-keywords; }
+
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size var(--fade-details),
+                content-visibility var(--fade-details) allow-discrete;
+  }
+
+  details[open]::details-content { block-size: auto; }
+}
+
+/* ---------- 5. Movimiento reducido ----------
+   Obligatorio, siempre. */
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+
+  *, *::before, *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

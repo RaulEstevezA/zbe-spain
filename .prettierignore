@@ -3,3 +3,4 @@ node_modules
 package-lock.json
 local-data
 src/styles/tokens
+src/styles/fade-in.css
