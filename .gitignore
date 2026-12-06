@@ -1,0 +1,46 @@
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Dependencias (npm)
+node_modules/
+.npm/
+
+# Build de Vite
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# TypeScript
+*.tsbuildinfo
+
+# Tests (Vitest) y cobertura
+coverage/
+.vitest/
+
+# Lint (ESLint)
+.eslintcache
+
+# Entorno
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Datos locales de trabajo (documentos de desarrollo, notas, referencias)
+local-data/
