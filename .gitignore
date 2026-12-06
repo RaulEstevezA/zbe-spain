@@ -27,9 +27,6 @@ dist-ssr/
 coverage/
 .vitest/
 
-# Lint (ESLint)
-.eslintcache
-
 # Entorno
 .env
 .env.*
