@@ -230,6 +230,11 @@
   background: var(--surface);
 }
 
+.menu__demo .menu__section-heading,
+.menu__demo .menu__intro {
+  max-width: none;
+}
+
 .demo-flow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
