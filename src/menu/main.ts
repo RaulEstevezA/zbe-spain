@@ -21,8 +21,8 @@ const MAP_PATH = './map.html'
 
 /** Page description, translated for search engines and link previews. */
 const DESCRIPTION: Record<Language, string> = {
-  es: 'Mapa de las Zonas de Bajas Emisiones de España con sus reglas actuales y comprobación de rutas en coche.',
-  en: "Map of Spain's Low Emission Zones with their current rules and car route checking.",
+  es: 'Demo de integración y tratamiento de datos geográficos sobre las Zonas de Bajas Emisiones de España.',
+  en: "Demo of geographic data integration and processing using Spain's Low Emission Zones.",
 }
 
 /**
@@ -34,9 +34,9 @@ const DESCRIPTION: Record<Language, string> = {
 function statusText(label: LabelCode | null, language: Language): string {
   const name = LABELS.find((item) => item.code === label)?.name[language]
   if (language === 'en') {
-    return name ? `Routes will be checked for: ${name}.` : 'Choose your environmental label below to open the map.'
+    return name ? `The demo will use: ${name}.` : 'Choose an environmental label below to try the demo.'
   }
-  return name ? `Las rutas se comprobarán para: ${name}.` : 'Elige tu etiqueta ambiental, más abajo, para abrir el mapa.'
+  return name ? `La demo utilizará: ${name}.` : 'Elige una etiqueta ambiental, más abajo, para probar la demo.'
 }
 
 /**

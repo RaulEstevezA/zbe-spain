@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Mapa de las Zonas de Bajas Emisiones de España con sus reglas actuales y comprobación de rutas en coche."
+      content="Demo de integración y tratamiento de datos geográficos sobre las Zonas de Bajas Emisiones de España."
     />
     <title>ZBE Spain</title>
     <script>
@@ -39,6 +39,7 @@
       <!-- Presentation on the left and an illustration of what a route check shows on the right. -->
       <section class="menu__hero" aria-labelledby="menu-title">
         <div class="menu__hero-text">
+          <p class="menu__eyebrow" data-en="Interactive web demo">Demo web interactiva</p>
           <h1 id="menu-title" class="menu__title">
             <svg
               class="menu__icon"
@@ -55,18 +56,20 @@
             </svg>
             <span>ZBE Spain</span>
           </h1>
-          <p class="menu__tagline" data-en="Spain's Low Emission Zones">Zonas de Bajas Emisiones de España</p>
+          <p class="menu__tagline" data-en="Geographic data, public APIs and route analysis">
+            Datos geográficos, APIs públicas y análisis de rutas
+          </p>
           <p
             class="menu__lead"
-            data-en="Explore Spain's low emission zones and their current rules, and check whether a car route enters any of them. If it does, you will see how far you can drive before the boundary, so you can look for a place to leave the car."
+            data-en="This demo explores how data from several public services can be combined, interpreted and presented on an interactive map. It uses Spain's Low Emission Zones as a practical case study to assess a route according to the selected DGT environmental label."
           >
-            Consulta las zonas de bajas emisiones de España con sus reglas actuales y comprueba si una ruta en coche entra en alguna. Si
-            entra, verás hasta dónde puedes llegar antes del límite, para buscar dónde dejar el vehículo.
+            Esta demo explora cómo combinar, interpretar y presentar en un mapa interactivo los datos de varios servicios públicos. Utiliza
+            las Zonas de Bajas Emisiones de España como caso práctico para evaluar una ruta según la etiqueta ambiental de la DGT elegida.
           </p>
           <div class="menu__cta">
             <!-- Disabled until a label is chosen; the script adds the href with the label. -->
             <a class="button button--primary menu__open" id="open-map" aria-disabled="true" aria-describedby="label-status">
-              <span data-en="Open map">Abrir mapa</span>
+              <span data-en="Try the demo">Probar la demo</span>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
                 <path d="M3 8h10M9 4l4 4-4 4" />
               </svg>
@@ -107,13 +110,58 @@
         </figure>
       </section>
 
+      <section class="menu__section menu__demo" aria-labelledby="demo-title">
+        <div class="menu__section-heading">
+          <p class="menu__eyebrow" data-en="What the project explores">Qué explora el proyecto</p>
+          <h2 id="demo-title" data-en="From public data to a useful visual result">De datos públicos a un resultado visual útil</h2>
+          <p
+            class="menu__intro"
+            data-en="The project focuses on the technical process behind the experience: obtaining information from different sources, turning it into a common model and communicating the result clearly."
+          >
+            El proyecto se centra en el proceso técnico que hay detrás de la experiencia: obtener información de distintas fuentes,
+            convertirla en un modelo común y comunicar el resultado de forma clara.
+          </p>
+        </div>
+        <ol class="demo-flow">
+          <li>
+            <span class="demo-flow__number" aria-hidden="true">01</span>
+            <h3 data-en="Connect public services">Conectar servicios públicos</h3>
+            <p
+              data-en="Atlas ZBE provides zones and rules, OSRM calculates the road route, and Nominatim searches for addresses and nearby car parks."
+            >
+              Atlas ZBE aporta zonas y reglas, OSRM calcula la ruta por carretera y Nominatim busca direcciones y aparcamientos cercanos.
+            </p>
+          </li>
+          <li>
+            <span class="demo-flow__number" aria-hidden="true">02</span>
+            <h3 data-en="Interpret geographic data">Interpretar datos geográficos</h3>
+            <p
+              data-en="The demo normalises the rules, assesses them for a label and time, and uses Turf to find where a route crosses each perimeter."
+            >
+              La demo normaliza las reglas, las evalúa para una etiqueta y un momento concretos, y usa Turf para detectar dónde cruza la
+              ruta cada perímetro.
+            </p>
+          </li>
+          <li>
+            <span class="demo-flow__number" aria-hidden="true">03</span>
+            <h3 data-en="Present the result">Presentar el resultado</h3>
+            <p
+              data-en="Leaflet turns the processed information into an interactive map, with route sections, zone verdicts and contextual explanations."
+            >
+              Leaflet convierte la información procesada en un mapa interactivo, con tramos de ruta, veredictos de las zonas y explicaciones
+              contextuales.
+            </p>
+          </li>
+        </ol>
+      </section>
+
       <section class="menu__section" aria-labelledby="label-title">
-        <h2 id="label-title" data-en="Your environmental label">Tu etiqueta ambiental</h2>
+        <h2 id="label-title" data-en="Try it with an environmental label">Pruébala con una etiqueta ambiental</h2>
         <p
           class="menu__intro"
-          data-en="Routes are only cut at the zones that restrict your label today. You can also change it from the map."
+          data-en="Choose a DGT label to use as input for the demo. The map will apply the interpreted rules to that case; you can change it later."
         >
-          La ruta solo se corta en las zonas que hoy restringen tu etiqueta. Puedes cambiarla también desde el mapa.
+          Elige una etiqueta de la DGT como dato de entrada. El mapa aplicará las reglas interpretadas a ese caso; después podrás cambiarla.
         </p>
         <fieldset class="label-picker">
           <legend class="visually-hidden" data-en="DGT environmental label">Etiqueta ambiental de la DGT</legend>
